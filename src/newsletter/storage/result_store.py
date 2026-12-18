@@ -9,6 +9,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 결과 저장
+2026-12-18  eple  card-news.md에 대체 이유 표시 (D-0012)
 """
 from __future__ import annotations
 
@@ -43,7 +44,8 @@ def card_news_md(day: str, news: CardNews, cards: Sequence[RenderedCard]) -> str
         out += ["## Top5 카드", ""] + [f"{it.rank:02d}. {it.headline}" for it in news.items]
         out += ["", f"{news.collected_count}건을 서로 비교해 골랐어요", ""]
     for it in news.items:
-        out += [f"## 기사 카드 #{it.rank:02d}", "", f"**{it.headline}**", "", it.summary, "", it.why, "",
+        out += [f"## 기사 카드 #{it.rank:02d}", ""] + ([f"> {it.note}", ""] if it.note else []) + [
+                f"**{it.headline}**", "", it.summary, "", it.why or "(왜 중요한가: 대체 카드라 비움)", "",
                 f"{it.source} · {it.at.astimezone(KST).strftime('%m-%d %H:%M')} KST", f"링크: {it.url}", ""]
     out += ["## 마무리 카드", "", "원문은 카드마다 링크로 이어져 있어요. 내일 아침 7시 30분에 다시 만나요", ""]
     if names:

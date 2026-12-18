@@ -8,11 +8,12 @@
 
 이력
 2026-12-18  eple  처음 작성 — 카드 편집 테스트
+2026-12-18  eple  기사별 재요청·통과 보존·문장 단위 해요체 대체 테스트 (D-0012)
 """
 from newsletter.config.settings import load_newsletter_config
 from newsletter.domain.models import CardEdit, CardEditItem
 from newsletter.llm.base import LLMError
-from newsletter.nodes.card_edit import cut_sentences, make_card_edit
+from newsletter.nodes.card_edit import cut_sentences, make_card_edit, to_haeyo
 from tests.fakes import FakeLLM, article, briefing
 
 CFG = load_newsletter_config().cards
@@ -57,22 +58,24 @@ def test_length_violation_retries_then_succeeds():
 
 
 def test_still_violating_falls_back_to_sentence_cut():
-    bad = edit([CardEditItem(no=1, **{**GOOD, "summary": "가" * 61, "why": "나" * 41}), CardEditItem(no=2, **GOOD)])
-    llm = FakeLLM({CardEdit: [bad, bad]})
-    st = state()
-    out = run(llm, st)
+    bad_item = CardEditItem(no=1, **{**GOOD, "summary": "가" * 61, "why": "나" * 41})
+    bad = edit([bad_item, CardEditItem(no=2, **GOOD)])
+    llm = FakeLLM({CardEdit: [bad, bad], CardEditItem: bad_item})
+    out = run(llm, state())
     first, second = out["card_news"].items
-    assert llm.count(CardEdit) == 2 and "재요청 1 · 대체 1" in out["log"][0]
-    assert len(first.summary) <= CFG.summary_max and len(first.why) <= CFG.why_max
-    assert first.summary.endswith(".") and st["verified"][0].summary.startswith(first.summary)   # 문장 경계
-    assert second.summary == GOOD["summary"]                                                        # 멀쩡한 기사는 그대로
+    assert llm.count(CardEdit) == 2 and llm.count(CardEditItem) == 1   # 실패한 기사만 한 번 더
+    assert "재요청 1 · 대체 1" in out["log"][0] and any("#01 대체" in l for l in out["log"])
+    assert first.summary.startswith("첫 문장이에요.") and "…" not in first.summary   # 해요체, 완결된 문장만
+    assert len(first.summary) <= CFG.summary_max and first.why == "이유예요."
+    assert first.note.startswith("대체: ") and "summary" in first.note
+    assert second.summary == GOOD["summary"] and second.note == ""     # 멀쩡한 기사는 그대로
 
 
 def test_digit_not_in_verified_text_is_rejected():
     fake_num = edit([CardEditItem(no=1, **{**GOOD, "summary": "가격이 99% 내려갔어요."}), CardEditItem(no=2, **GOOD)])
-    llm = FakeLLM({CardEdit: [fake_num, fake_num]})
+    llm = FakeLLM({CardEdit: [fake_num, fake_num], CardEditItem: fake_num.items[0]})
     out = run(llm, state())
-    assert "99" not in out["card_news"].items[0].summary and "숫자" in llm.calls[1][2]
+    assert "99" not in out["card_news"].items[0].summary and "숫자" in llm.calls[1][2] and "숫자" in llm.calls[2][2]
     assert "대체 1" in out["log"][0]
 
 
@@ -84,18 +87,20 @@ def test_digit_present_in_given_is_allowed():
 
 
 def test_missing_item_and_bad_hashtags():
-    llm = FakeLLM({CardEdit: edit([CardEditItem(no=1, **GOOD)], tags=("하나", "둘 셋", "넷"))})
+    llm = FakeLLM({CardEdit: edit([CardEditItem(no=1, **GOOD)], tags=("하나", "둘 셋", "넷")),
+                   CardEditItem: CardEditItem(no=1, **GOOD)})
     out = run(llm, state())
     news = out["card_news"]
-    assert llm.count(CardEdit) == 2 and len(news.items) == 2          # 빠진 기사는 대체로 채운다
+    assert llm.count(CardEdit) == 2 and llm.count(CardEditItem) == 1  # 빠진 기사만 따로 받아 채운다
+    assert len(news.items) == 2 and news.items[1].note == "" and "대체 0" in out["log"][0]
     assert news.cover_title == news.items[0].headline                # 표지 대체: 첫 기사 헤드라인
     assert len(news.hashtags) == 3 and all(" " not in t for t in news.hashtags)
 
 
 def test_llm_error_falls_back_everything():
-    llm = FakeLLM({CardEdit: LLMError("실패")})
+    llm = FakeLLM({CardEdit: LLMError("실패"), CardEditItem: LLMError("실패")})
     out = run(llm, state())
-    assert llm.count(CardEdit) == 2 and len(out["card_news"].items) == 2
+    assert llm.count(CardEdit) == 2 and llm.count(CardEditItem) == 2 and len(out["card_news"].items) == 2
     assert all(len(i.summary) <= CFG.summary_max for i in out["card_news"].items)
 
 
@@ -125,4 +130,31 @@ def test_cut_sentences_boundaries():
     t = "가나다라마. 바사아자차카타. 파하."
     assert cut_sentences(t, 100) == t
     assert cut_sentences(t, 16) == "가나다라마. 바사아자차카타."
-    assert cut_sentences("가" * 50, 10) == "가" * 9 + "…"
+    assert cut_sentences("가" * 50, 10) == ""          # 첫 문장부터 길면 자르지 않고 비운다
+
+
+def test_item_accepted_in_first_attempt_is_kept():
+    # 첫 시도에서 통과한 기사 1은 두 번째 시도가 망가뜨려도 그대로 쓴다
+    first = edit([CardEditItem(no=1, **GOOD), CardEditItem(no=2, **{**GOOD, "why": "나" * 41})])
+    second = edit([CardEditItem(no=1, **{**GOOD, "summary": "가" * 61}), CardEditItem(no=2, **GOOD)])
+    out = run(FakeLLM({CardEdit: [first, second]}), state())
+    a, b = out["card_news"].items
+    assert a.summary == GOOD["summary"] and b.why == GOOD["why"] and "대체 0" in out["log"][0]
+
+
+def test_fallback_drops_long_why_and_never_cuts_mid_sentence():
+    long_why = "금융·채용 등 서비스에 AI를 넣는 팀은 AI 운용자 지위 신설과 AI 활용 고지 의무에 대비해야 합니다."
+    st = {"verified": [briefing(0, summary="과기정통부가 공청회를 열고 제도개선 방안을 공개했습니다.", why=long_why)],
+          "collected": []}
+    bad = CardEditItem(no=1, **{**GOOD, "why": "나" * 41})
+    out = run(FakeLLM({CardEdit: edit([bad]), CardEditItem: bad}), st)
+    it = out["card_news"].items[0]
+    assert it.why == ""                                                    # 길면 비운다
+    assert it.summary == "과기정통부가 공청회를 열고 제도개선 방안을 공개했어요."   # 해요체, 중간 자름 없음
+
+
+def test_to_haeyo_common_endings():
+    assert to_haeyo("공개했습니다. 점검해야 합니다.") == "공개했어요. 점검해야 해요."
+    assert to_haeyo("적용됩니다. 문제가 있습니다. 6분의 1 수준입니다.") == "적용돼요. 문제가 있어요. 6분의 1 수준이에요."
+    assert to_haeyo("새 모델입니다") == "새 모델이에요" and to_haeyo("도구입니다.") == "도구예요."
+    assert to_haeyo("값이 높습니다.") == "값이 높습니다."             # 모르는 끝은 그대로

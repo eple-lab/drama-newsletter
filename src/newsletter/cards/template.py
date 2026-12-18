@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 카드 8종 HTML 템플릿
 2026-12-18  eple  표지 제목 줄바꿈을 브라우저에 맡김("AI"만 한 줄 남던 문제) (D-0011)
+2026-12-18  eple  왜 중요한가가 빈 대체 카드는 그 칸을 뺌 (D-0012)
 """
 from __future__ import annotations
 
@@ -102,9 +103,12 @@ def top5(news: CardNews, day: str, cfg: CardsConfig) -> str:
 def article(news: CardNews, index: int, cfg: CardsConfig) -> str:
     it = news.items[index]
     when = it.at.astimezone(KST)
+    # 왜 중요한가가 비면(대체 카드) 그 칸을 빼고 요약이 자리를 쓴다
+    room = cfg.summary_max if it.why else cfg.summary_max + cfg.why_max
+    why = f'<p class="b" style="margin-top:12px">{_e(clamp(it.why, cfg.why_max))}</p>' if it.why else ""
     body = (f'<p class="t" style="font-size:22px;line-height:1.45;margin-top:64px">{_e(clamp(it.headline, cfg.headline_max))}</p>'
-            f'<p class="b" style="margin-top:28px">{_e(clamp(it.summary, cfg.summary_max))}</p>'
-            f'<p class="b" style="margin-top:12px">{_e(clamp(it.why, cfg.why_max))}</p>'
+            f'<p class="b" style="margin-top:28px">{_e(clamp(it.summary, room))}</p>'
+            f'{why}'
             f'<p style="font-size:13px;color:#888;margin-top:auto">{_e(it.source)} · {when.month}월 {when.day}일</p>')
     return _card(f"#{it.rank:02d}", body)
 

@@ -9,6 +9,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 카드 편집 프롬프트
+2026-12-18  eple  기사 한 건 재요청 문구 추가 (D-0012)
 """
 from __future__ import annotations
 
@@ -39,6 +40,12 @@ def editor_user(verified: Sequence[Briefing], note: str = "") -> str:
         body = f"[헤드라인]\n{b.headline}\n\n[요약]\n{b.summary}\n\n[왜 중요한가]\n{b.why}"
         parts.append(f"### 기사 {i}\n{wrap_external(body, b.source)}")
     return "\n\n".join(parts) + note
+
+
+def item_note(problems: Sequence[str]) -> str:
+    """기사 한 건만 다시 쓰게 할 때 붙이는 문구. no는 1로 답한다."""
+    return ("\n\n[기사 한 건 재요청] 이 기사 하나만 다시 쓰세요. no는 1입니다. 아래 문제를 고치세요.\n"
+            + "\n".join(f"- {p}" for p in problems))
 
 
 def retry_note(problems: Sequence[str]) -> str:

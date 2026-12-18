@@ -10,6 +10,7 @@
 2026-12-18  eple  처음 작성 — 도메인 모델
 2026-12-18  eple  RunInfo에 security_details 추가 (D-0006 보완)
 2026-12-18  eple  카드뉴스 모델(CardEdit, CardItem, CardNews, RenderedCard) 추가 (D-0011, D-0012)
+2026-12-18  eple  CardItem에 대체 이유 note 추가 (D-0012)
 """
 from __future__ import annotations
 
@@ -130,6 +131,7 @@ class CardItem(BaseModel):
     source: str
     at: datetime
     url: str
+    note: str = ""   # 대체 문구를 썼다면 그 이유 (card-news.md·로그에 남긴다)
 
 
 class CardNews(BaseModel):

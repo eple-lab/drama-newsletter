@@ -82,3 +82,12 @@ def test_cover_title_not_force_broken():
     n.cover_title = "AI 에이전트가\n음성으로 말을 걸기 시작했다"
     html = build_cards(n, "2026-12-18", CFG)[0].html
     assert "AI 에이전트가 음성으로 말을 걸기 시작했다" in html and "AI<br>" not in html
+
+
+def test_empty_why_paragraph_is_omitted():
+    n = news()
+    n.items[0].why = ""
+    n.items[0].summary = "가" * (CFG.summary_max + 10)
+    html = build_cards(n, "2026-12-18", CFG)[2].html
+    assert html.count('class="b"') == 1                  # 요약 문단만
+    assert "가" * (CFG.summary_max + 10) in html         # 비운 칸만큼 요약이 더 들어간다

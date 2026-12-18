@@ -2,14 +2,17 @@
 
 하는 일
 1. 검수 통과 브리핑 전체를 LLM 한 번 호출로 줄인다(표지 제목·해시태그·기사별 헤드라인/요약/why). 본문(verified)은 고치지 않는다.
-2. 코드로 검사한다: 글자 수, 한글 비율, 카드의 숫자가 검수 통과 본문에 있는지. 어긋나면 한 번 재요청한다.
-3. 재요청 뒤에도 어긋난 기사는 LLM 없이 본문을 문장 경계에서 잘라 쓴다. 표지 제목은 첫 기사 헤드라인으로 대체한다.
+2. 코드로 검사한다: 글자 수, 한글 비율, 카드의 숫자가 검수 통과 본문에 있는지. 어긋나면 전체를 한 번 재요청한다.
+   어느 시도에서든 검사를 통과한 기사는 그대로 쓴다(뒤 시도가 망가뜨리지 않게).
+3. 그래도 어긋난 기사는 그 기사만 한 번 더 요청한다. 그래도 안 되면 LLM 없이 대체한다:
+   완결된 문장만 쓰고(중간에서 자르지 않음), 해요체로 바꾸고, 왜 중요한가가 길면 비운다. 이유는 note와 로그에 남긴다.
 4. 기사가 0건이면 LLM을 부르지 않고 "오늘은 새 소식이 없어요" 표지만 만든다.
 
 근거: docs/01-prd.md 5절 · D-0012
 
 이력
 2026-12-18  eple  처음 작성 — 카드 편집 노드
+2026-12-18  eple  통과 기사 보존, 기사별 재요청, 문장 단위·해요체 대체, 대체 이유 기록 (실제 발행 #04 카드 문제, D-0012)
 """
 from __future__ import annotations
 
@@ -17,11 +20,11 @@ import re
 from collections.abc import Sequence
 
 from newsletter.config.settings import CardsConfig
-from newsletter.domain.models import Briefing, CardEdit, CardItem, CardNews
+from newsletter.domain.models import Briefing, CardEdit, CardEditItem, CardItem, CardNews
 from newsletter.domain.state import BriefState
 from newsletter.llm.base import LLMClient, LLMError
 from newsletter.llm.korean import is_korean
-from newsletter.prompts.card_edit import editor_system, editor_user, retry_note
+from newsletter.prompts.card_edit import editor_system, editor_user, item_note, retry_note
 
 EMPTY_TITLE = "오늘은 새 소식이 없어요"
 FALLBACK_TAGS = ["AI뉴스", "개발팀", "eple-lab"]
@@ -35,7 +38,7 @@ def subtitle(n: int) -> str:
 
 
 def cut_sentences(text: str, limit: int) -> str:
-    """문장 경계에서 limit 안으로 자른다. 첫 문장도 길면 limit-1자 + '…'."""
+    """완결된 문장만 limit 안으로 모은다. 첫 문장부터 길면 빈 문자열(중간에서 자르지 않는다)."""
     text = " ".join(text.split())
     if len(text) <= limit:
         return text
@@ -45,7 +48,31 @@ def cut_sentences(text: str, limit: int) -> str:
         if len(cand) > limit:
             break
         out = cand
-    return out or text[: limit - 1].rstrip() + "…"
+    return out
+
+
+# 합니다체 → 해요체. 자주 쓰는 끝만 바꾸고, 모르는 끝은 그대로 둔다(틀린 활용을 만드느니 두는 편이 낫다)
+_HAEYO = [("했습니다", "했어요"), ("였습니다", "였어요"), ("었습니다", "었어요"), ("았습니다", "았어요"),
+          ("됐습니다", "됐어요"), ("됩니다", "돼요"), ("합니다", "해요"), ("있습니다", "있어요"), ("없습니다", "없어요")]
+
+
+def _has_batchim(ch: str) -> bool:
+    code = ord(ch) - 0xAC00
+    return 0 <= code <= 11171 and code % 28 != 0
+
+
+def to_haeyo(text: str) -> str:
+    """문장 끝의 합니다체를 해요체로 바꾼다."""
+    def fix(m: re.Match) -> str:
+        word, end = m.group(1), m.group(2)
+        for a, b in _HAEYO:
+            if word.endswith(a):
+                return word[: -len(a)] + b + end
+        if word.endswith("입니다") and len(word) > 3:
+            stem = word[:-3]
+            return stem + ("이에요" if _has_batchim(stem[-1]) else "예요") + end
+        return m.group(0)
+    return re.sub(r"(\S+?니다)([.!?]|$)", fix, text)
 
 
 def _source_text(b: Briefing) -> str:
@@ -93,10 +120,25 @@ def _check_cover(edit: CardEdit, verified: Sequence[Briefing], cfg: CardsConfig)
     return probs
 
 
-def _fallback_item(rank: int, b: Briefing, cfg: CardsConfig) -> CardItem:
-    return CardItem(rank=rank, headline=cut_sentences(b.headline, cfg.headline_max),
-                    summary=cut_sentences(b.summary, cfg.summary_max), why=cut_sentences(b.why, cfg.why_max),
-                    source=b.source, at=b.at, url=b.url)
+def _short_reason(probs: Sequence[str]) -> str:
+    return "; ".join(p.split(". ")[0] for p in probs[:2]) or "응답 없음"
+
+
+def _fallback_item(rank: int, b: Briefing, cfg: CardsConfig, reason: str) -> CardItem:
+    """LLM 없이 검수 통과 문장으로 만든다. 문장 중간에서 자르지 않고, 왜 중요한가가 길면 비운다."""
+    why = cut_sentences(to_haeyo(b.why), cfg.why_max)
+    room = cfg.summary_max if why else cfg.summary_max + cfg.why_max   # why를 비우면 그 자리를 요약이 쓴다
+    summary = cut_sentences(to_haeyo(b.summary), room)
+    if not summary:   # 첫 문장부터 길면 마지막 수단: 띄어쓰기에서 끊고 '…'
+        words, summary = to_haeyo(b.summary).split(), ""
+        for w in words:
+            if len(f"{summary} {w}".strip()) > room - 1:
+                break
+            summary = f"{summary} {w}".strip()
+        summary += "…"
+    headline = b.headline if len(b.headline) <= cfg.headline_max else b.headline[: cfg.headline_max]
+    return CardItem(rank=rank, headline=headline, summary=summary, why=why, source=b.source, at=b.at,
+                    url=b.url, note=f"대체: {reason}")
 
 
 def make_card_edit(llm: LLMClient, cfg: CardsConfig):
@@ -109,51 +151,74 @@ def make_card_edit(llm: LLMClient, cfg: CardsConfig):
             return {"card_news": news, "log": ["⑤ 카드 편집   새 소식 없음 (LLM 호출 없음)"]}
 
         system = editor_system(cfg)
-        note, retries = "", 0
-        edit: CardEdit | None = None
-        cover_probs: list[str] = []
-        item_probs: dict[int, list[str]] = {}
-        by_no: dict[int, object] = {}
+        note, retries, log_extra = "", 0, []
+        accepted: dict[int, CardEditItem] = {}
+        last_probs: dict[int, list[str]] = {n: ["응답 없음"] for n in range(1, len(verified) + 1)}
+        cover: tuple[str, list[str]] | None = None
+
+        # 1) 전체 요청, 문제가 있으면 전체 재요청 한 번. 통과한 기사는 그때그때 확정한다
         for attempt in range(2):
             try:
                 edit = llm.structured(system, editor_user(verified, note), CardEdit)
             except LLMError as e:
-                edit = None
                 problems = [f"응답을 받지 못했습니다 ({e})"]
             else:
                 by_no = {it.no: it for it in edit.items}
-                cover_probs = _check_cover(edit, verified, cfg)
-                item_probs = {}
+                if cover is None and not _check_cover(edit, verified, cfg):
+                    cover = (edit.cover_title.strip(), _norm_tags(edit.hashtags))
+                problems = [] if cover else _check_cover(edit, verified, cfg)
                 for n, b in enumerate(verified, 1):
+                    if n in accepted:
+                        continue
                     it = by_no.get(n)
-                    item_probs[n] = [f"기사 {n}이 빠졌습니다"] if it is None else _check_item(it, b, cfg)
-                problems = list(cover_probs) + [f"기사 {n}: {p}" for n, ps in item_probs.items() for p in ps]
+                    ps = [f"기사 {n}이 빠졌습니다"] if it is None else _check_item(it, b, cfg)
+                    if ps:
+                        last_probs[n] = ps
+                        problems += [f"기사 {n}: {p}" for p in ps]
+                    else:
+                        accepted[n] = it
             if not problems:
                 break
             if attempt == 0:
                 retries = 1
                 note = retry_note(problems)
+                log_extra.append(f"   재요청 이유: {_short_reason(problems)}")
 
+        # 2) 아직 실패한 기사만 한 건씩 다시 요청
+        for n, b in enumerate(verified, 1):
+            if n in accepted:
+                continue
+            try:
+                one = llm.structured(system, editor_user([b], item_note(last_probs[n])), CardEditItem)
+            except LLMError:
+                continue
+            ps = _check_item(one, b, cfg)
+            if ps:
+                last_probs[n] = ps
+            else:
+                accepted[n] = one
+                log_extra.append(f"   #{n:02d} 기사만 다시 요청해 통과")
+
+        # 3) 그래도 실패한 기사는 대체
         items: list[CardItem] = []
         fallbacks = 0
         for n, b in enumerate(verified, 1):
-            if edit is None or item_probs.get(n):
-                items.append(_fallback_item(n, b, cfg))
+            it = accepted.get(n)
+            if it is None:
+                reason = _short_reason(last_probs[n])
+                items.append(_fallback_item(n, b, cfg, reason))
                 fallbacks += 1
+                log_extra.append(f"   #{n:02d} 대체: {reason}")
             else:
-                it = by_no[n]
                 items.append(CardItem(rank=n, headline=it.headline.strip(), summary=it.summary.strip(),
                                       why=it.why.strip(), source=b.source, at=b.at, url=b.url))
-        if edit is None or cover_probs:
-            cover = cut_sentences(items[0].headline, cfg.cover_title_max)
-            tags = FALLBACK_TAGS[: cfg.hashtags]
-        else:
-            cover, tags = edit.cover_title.strip(), _norm_tags(edit.hashtags)
-        news = CardNews(cover_title=cover, cover_subtitle=subtitle(len(items)), hashtags=tags, items=items,
+        if cover is None:
+            cover = (cut_sentences(items[0].headline, cfg.cover_title_max) or items[0].headline,
+                     FALLBACK_TAGS[: cfg.hashtags])
+            log_extra.append("   표지 제목·해시태그는 대체 문구를 썼습니다")
+        news = CardNews(cover_title=cover[0], cover_subtitle=subtitle(len(items)), hashtags=cover[1], items=items,
                         collected_count=collected)
-        log = [f"⑤ 카드 편집   {len(items)}건 · 재요청 {retries} · 대체 {fallbacks}"]
-        if edit is None or cover_probs:
-            log.append("   표지 제목·해시태그는 대체 문구를 썼습니다")
-        return {"card_news": news, "log": log}
+        return {"card_news": news,
+                "log": [f"⑤ 카드 편집   {len(items)}건 · 재요청 {retries} · 대체 {fallbacks}"] + log_extra}
 
     return card_edit
