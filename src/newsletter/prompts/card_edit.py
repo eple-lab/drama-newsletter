@@ -1,0 +1,45 @@
+"""카드 편집 단계의 프롬프트를 만든다.
+
+하는 일
+1. 카드뉴스 편집자 역할 시스템 프롬프트(길이 규칙은 설정값으로 채움)를 만든다.
+2. 검수를 통과한 브리핑 전체를 <external_content>로 감싼 사용자 프롬프트와 재요청 문구를 만든다.
+3. LLM은 부르지 않는다.
+
+근거: docs/01-prd.md 5절 · D-0012
+
+이력
+2026-12-18  eple  처음 작성 — 카드 편집 프롬프트
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from newsletter.config.settings import CardsConfig
+from newsletter.domain.models import Briefing
+from newsletter.prompts.guard import wrap_external
+
+
+def editor_system(cfg: CardsConfig) -> str:
+    return (
+        "당신은 국내 개발팀을 위한 AI 카드뉴스 편집자입니다.\n"
+        "검수를 통과한 브리핑 본문을 카드에 들어갈 짧은 글로 줄이세요. 모든 글은 한국어 해요체로 씁니다.\n"
+        f"- cover_title: 오늘 소식 전체에서 발견한 한 가지를 한 줄로. {cfg.cover_title_max}자 이내, 한 줄에 10자 안팎으로 끊어 읽히게. "
+        "예: AI 에이전트가 데이터 값을 내기 시작했다\n"
+        f"- hashtags: 정확히 {cfg.hashtags}개. # 없이, 공백 없는 한국어 또는 영어 단어\n"
+        f"- items: 기사마다 no(입력의 번호), headline({cfg.headline_max}자 이내, 2줄 이내), "
+        f"summary(1~2문장, {cfg.summary_max}자 이내), why(1문장, {cfg.why_max}자 이내)\n"
+        "검수를 통과한 본문에 없는 숫자, 이름, 날짜는 쓰지 마세요. 본문을 줄이기만 하고 새 사실을 더하지 마세요.\n"
+        "과장하거나 '주목된다' 같은 기자체 표현은 쓰지 마세요. 기사 순서와 번호를 바꾸지 마세요."
+    )
+
+
+def editor_user(verified: Sequence[Briefing], note: str = "") -> str:
+    parts = [f"검수를 통과한 브리핑 {len(verified)}건입니다."]
+    for i, b in enumerate(verified, 1):
+        body = f"[헤드라인]\n{b.headline}\n\n[요약]\n{b.summary}\n\n[왜 중요한가]\n{b.why}"
+        parts.append(f"### 기사 {i}\n{wrap_external(body, b.source)}")
+    return "\n\n".join(parts) + note
+
+
+def retry_note(problems: Sequence[str]) -> str:
+    return "\n\n[재요청] 이전 답에 문제가 있었습니다. 아래를 고쳐 전체를 다시 쓰세요.\n" + "\n".join(f"- {p}" for p in problems)

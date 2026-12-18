@@ -20,6 +20,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --frozen
+      - name: 카드 그리기 준비 (한글 대체 글꼴, Chrome 버전 확인)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          google-chrome --version
       - name: 사용할 LLM 프로바이더 확인 (비밀값 없음)
         run: echo "LLM 프로바이더 = ${LLM_PROVIDER}, 모델 = ${LLM_MODEL:-기본값}, DRY_RUN = ${DRY_RUN}"
         env:
@@ -28,6 +33,7 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && (inputs.dry_run && '1' || '0') || '0' }}
       - run: uv run python -m newsletter
         env:
+          PUBLISH_STYLE: ${{ vars.PUBLISH_STYLE || 'cards' }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'anthropic' }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

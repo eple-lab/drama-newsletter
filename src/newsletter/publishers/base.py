@@ -8,13 +8,14 @@
 
 이력
 2026-12-18  eple  처음 작성 — 발행 포트
+2026-12-18  eple  publish에 카드 이미지(images) 인자 추가 (D-0011)
 """
 from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import Protocol
 
-from newsletter.domain.models import Briefing, RunInfo
+from newsletter.domain.models import Briefing, RenderedCard, RunInfo
 
 
 class PublishError(Exception):
@@ -22,6 +23,7 @@ class PublishError(Exception):
 
 
 class Publisher(Protocol):
-    def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo) -> bool:
-        """실제로 보냈으면 True, dry-run이라 보내지 않았으면 False."""
+    def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo,
+                images: Sequence[RenderedCard] = ()) -> bool:
+        """images는 카드 이미지(embed 발행기는 쓰지 않는다). 실제로 보냈으면 True, dry-run이라 보내지 않았으면 False."""
         ...

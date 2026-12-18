@@ -17,6 +17,13 @@ criteria = """독자는 AI를 실제 제품에 붙이는 국내 개발팀입니�
 - 지금 쓰는 도구와 API의 가격, 한도, 정책이 실제로 변했나
 버릴 것: 발표 예정이나 로드맵만 있는 소식, 업무 협약, 투자 유치, 수상 같은 홍보성 소식"""
 
+[cards]               # 카드뉴스 글자 수 규칙 (카드 편집 노드가 지킨다. contents.md 본문은 줄이지 않는다)
+headline_max = 32     # 카드 헤드라인 (2줄 x 16자)
+summary_max = 60
+why_max = 40
+cover_title_max = 30  # 표지 제목 (3줄 x 10자)
+hashtags = 3
+
 [[rss]]
 name = "OpenAI"
 url = "https://openai.com/blog/rss.xml"

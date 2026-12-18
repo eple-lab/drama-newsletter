@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 참고 노트북의 build_embeds/send 이식
 2026-12-18  eple  footer에 보안 경고 내용(최대 5줄) 표시 (D-0006 보완)
+2026-12-18  eple  포트에 맞춰 images 인자를 받고 무시 (D-0011)
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from typing import Any
 
 import requests
 
-from newsletter.domain.models import Briefing, RunInfo
+from newsletter.domain.models import Briefing, RenderedCard, RunInfo
 from newsletter.publishers.base import PublishError
 
 KST = timezone(timedelta(hours=9))
@@ -86,7 +87,8 @@ class DiscordPublisher:
         self._post = post
         self._out = out
 
-    def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo) -> bool:
+    def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo,
+                images: Sequence[RenderedCard] = ()) -> bool:
         embeds = build_embeds(day, briefings, info)
         if self._dry_run:
             self._out(f"[dry-run] embed {len(embeds)}개 · 보내지 않음")

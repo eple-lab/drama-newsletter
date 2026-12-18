@@ -9,10 +9,12 @@
 이력
 2026-12-18  eple  처음 작성 — 도메인 모델
 2026-12-18  eple  RunInfo에 security_details 추가 (D-0006 보완)
+2026-12-18  eple  카드뉴스 모델(CardEdit, CardItem, CardNews, RenderedCard) 추가 (D-0011, D-0012)
 """
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 from pydantic import BaseModel, Field
 
@@ -99,3 +101,49 @@ class RunInfo(BaseModel):
     model: str
     security_warnings: int = 0
     security_details: list[str] = Field(default_factory=list)  # "[소스] 방식 · 문장 일부"
+
+
+class CardEditItem(BaseModel):
+    """카드 편집에서 LLM이 기사 한 건에 대해 채우는 칸. no는 검수를 통과한 목록에서의 번호(1부터)."""
+
+    no: int = Field(description="기사 번호(1부터). 입력에 적힌 번호 그대로")
+    headline: str = Field(description="카드 헤드라인. 2줄 이내, 한국어")
+    summary: str = Field(description="한두 문장 요약. 해요체")
+    why: str = Field(description="왜 중요한지 한 문장. 해요체")
+
+
+class CardEdit(BaseModel):
+    """카드 편집 한 번의 LLM 응답: 표지 제목, 해시태그, 기사별 카드 문구."""
+
+    cover_title: str = Field(description="오늘의 발견을 한 줄로. 최대 3줄")
+    hashtags: list[str] = Field(description="해시태그 3개. # 없이, 공백 없는 단어")
+    items: list[CardEditItem]
+
+
+class CardItem(BaseModel):
+    """카드 한 장(기사)의 최종 문구. source·at·url은 브리핑에서 그대로 옮긴다."""
+
+    rank: int
+    headline: str
+    summary: str
+    why: str
+    source: str
+    at: datetime
+    url: str
+
+
+class CardNews(BaseModel):
+    """카드뉴스 전체 문구. 본문(Briefing)은 건드리지 않고 카드에 쓸 줄인 글만 담는다."""
+
+    cover_title: str
+    cover_subtitle: str
+    hashtags: list[str]
+    items: list[CardItem] = Field(default_factory=list)
+    collected_count: int = 0
+
+
+class RenderedCard(BaseModel):
+    """그려진 카드 이미지 한 장."""
+
+    filename: str
+    path: Path

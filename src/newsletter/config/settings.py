@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — settings 로더
 2026-12-18  eple  LLM_PROVIDER가 비면 claude_cli (D-0003 보완)
+2026-12-18  eple  [cards] 길이 규칙과 PUBLISH_STYLE·SAVE_RESULTS 설정 추가 (D-0011)
 """
 from __future__ import annotations
 
@@ -33,6 +34,17 @@ class RssConfig:
 
 
 @dataclass(frozen=True)
+class CardsConfig:
+    """카드뉴스 글자 수 규칙(config/newsletter.toml [cards])."""
+
+    headline_max: int
+    summary_max: int
+    why_max: int
+    cover_title_max: int
+    hashtags: int
+
+
+@dataclass(frozen=True)
 class NewsletterConfig:
     hours: int
     min_summary: int
@@ -45,6 +57,10 @@ class NewsletterConfig:
     rss: tuple[RssConfig, ...]
     hf_limit: int
     hf_min_upvotes: int
+    cards: CardsConfig
+
+
+PUBLISH_STYLES = ("cards", "embed")
 
 
 @dataclass(frozen=True)
@@ -54,6 +70,8 @@ class Settings:
     dry_run: bool
     webhook_url: str | None
     newsletter: NewsletterConfig
+    publish_style: str = "cards"
+    save_results: bool = True
 
 
 def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
@@ -63,6 +81,7 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
         with open(target, "rb") as f:
             raw = tomllib.load(f)
         run, http, sel, hf = raw["run"], raw["http"], raw["select"], raw["hf_papers"]
+        cd = raw["cards"]
         return NewsletterConfig(
             hours=int(run["hours"]),
             min_summary=int(run["min_summary"]),
@@ -75,6 +94,13 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
             rss=tuple(RssConfig(str(r["name"]), str(r["url"])) for r in raw.get("rss", [])),
             hf_limit=int(hf["limit"]),
             hf_min_upvotes=int(hf["min_upvotes"]),
+            cards=CardsConfig(
+                headline_max=int(cd["headline_max"]),
+                summary_max=int(cd["summary_max"]),
+                why_max=int(cd["why_max"]),
+                cover_title_max=int(cd["cover_title_max"]),
+                hashtags=int(cd["hashtags"]),
+            ),
         )
     except (OSError, KeyError, ValueError, tomllib.TOMLDecodeError) as e:
         raise ConfigError(f"newsletter.toml을 읽을 수 없습니다 ({type(e).__name__})") from None
@@ -90,10 +116,17 @@ def load_settings(env: Mapping[str, str] | None = None, config_path: Path | None
     dry_run = e.get("DRY_RUN") != "0"
     if not dry_run and not webhook:
         raise ConfigError("DRY_RUN=0 이지만 환경변수 DISCORD_WEBHOOK_URL이 비어 있습니다")
+    style = (e.get("PUBLISH_STYLE") or "").strip().lower() or "cards"
+    if style not in PUBLISH_STYLES:
+        raise ConfigError("PUBLISH_STYLE은 cards 또는 embed 중 하나여야 합니다")
+    # 결과 저장은 로컬에서만: SAVE_RESULTS=0이거나 GitHub Actions면 저장하지 않는다 (D-0011)
+    save = e.get("SAVE_RESULTS") != "0" and e.get("GITHUB_ACTIONS") != "true"
     return Settings(
         provider=provider,
         model_override=model,
         dry_run=dry_run,
         webhook_url=webhook,
         newsletter=load_newsletter_config(config_path),
+        publish_style=style,
+        save_results=save,
     )

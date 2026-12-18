@@ -9,6 +9,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 설정·팩토리 테스트
+2026-12-18  eple  PUBLISH_STYLE·[cards] 설정 테스트 추가 (D-0011)
 """
 import pytest
 
@@ -68,3 +69,16 @@ def test_default_and_override_models():
 def test_claude_cli_rejected_on_actions():
     with pytest.raises(ConfigError):
         create_client("claude_cli", None, {"GITHUB_ACTIONS": "true"})
+
+
+def test_publish_style_default_and_validation():
+    assert load_settings({}).publish_style == "cards"
+    assert load_settings({"PUBLISH_STYLE": "embed"}).publish_style == "embed"
+    assert load_settings({"PUBLISH_STYLE": " CARDS "}).publish_style == "cards"
+    with pytest.raises(ConfigError):
+        load_settings({"PUBLISH_STYLE": "pdf"})
+
+
+def test_cards_rules_loaded_from_toml():
+    c = load_settings({}).newsletter.cards
+    assert (c.headline_max, c.summary_max, c.why_max, c.cover_title_max, c.hashtags) == (32, 60, 40, 30, 3)

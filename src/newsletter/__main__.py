@@ -2,13 +2,15 @@
 
 하는 일
 1. .env를 읽고(없어도 됨) 설정을 검증한 뒤 LLM 클라이언트를 만든다. 첫 줄에 "▶ LLM  <provider> · <model>"을 출력한다.
-2. 소스·발행기를 만들어 그래프를 실행하고, 단계별 로그를 출력한다.
-3. 설정·LLM·발행 오류는 한국어 한 줄(비밀값 없음)로 알리고 종료 코드 1로 끝낸다.
+2. PUBLISH_STYLE(cards|embed)에 따라 발행기를 고르고, 카드를 그리거나 저장하면 Chrome이 있는지 먼저 확인한다(없으면 CHROME_PATH 안내).
+3. 소스·발행기를 만들어 그래프를 실행하고, 단계별 로그를 출력한다.
+4. 설정·LLM·발행 오류는 한국어 한 줄(비밀값 없음)로 알리고 종료 코드 1로 끝낸다.
 
 근거: docs/02-enterprise-architecture.md 2.2 · D-0005, D-0010
 
 이력
 2026-12-18  eple  처음 작성 — 진입점
+2026-12-18  eple  PUBLISH_STYLE·SAVE_RESULTS, Chrome 확인, 발행 파이프라인 조립 (D-0011)
 """
 from __future__ import annotations
 
@@ -20,17 +22,21 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from newsletter.cards.renderer import ChromeRenderer, require_chrome
 from newsletter.config.settings import ConfigError, load_settings
+from newsletter.delivery.output import OutputPipeline
 from newsletter.domain.state import initial_state
 from newsletter.graph.builder import Dependencies, build_graph
 from newsletter.llm.base import LLMError
 from newsletter.llm.factory import create_client
 from newsletter.publishers.base import PublishError
 from newsletter.publishers.discord import DiscordPublisher
+from newsletter.publishers.discord_cards import DiscordCardsPublisher
 from newsletter.security.audit_log import AuditLog
 from newsletter.sources.base import make_http_get
 from newsletter.sources.hf_papers import HfPapersSource
 from newsletter.sources.rss import RssSource
+from newsletter.storage.result_store import ResultStore
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -57,9 +63,16 @@ def main(argv: list[str] | None = None) -> int:
         get = make_http_get(cfg.user_agent, cfg.timeout_seconds)
         sources = [RssSource(r.name, r.url, get) for r in cfg.rss]
         sources.append(HfPapersSource(get, cfg.hf_limit, cfg.hf_min_upvotes))
+        needs_chrome = settings.publish_style == "cards" or settings.save_results
+        renderer = ChromeRenderer(require_chrome(os.environ)) if needs_chrome else None
+        if settings.publish_style == "cards":
+            publisher = DiscordCardsPublisher(settings.webhook_url, settings.dry_run)
+        else:
+            publisher = DiscordPublisher(settings.webhook_url, settings.dry_run)
+        store = ResultStore(REPO_ROOT / "result") if settings.save_results else None
+        output = OutputPipeline(publisher, settings.publish_style, cfg.cards, renderer, store)
         deps = Dependencies(
-            sources=sources, llm=llm,
-            publisher=DiscordPublisher(settings.webhook_url, settings.dry_run),
+            sources=sources, llm=llm, output=output,
             audit=AuditLog(REPO_ROOT / "logs"), config=cfg)
         result = build_graph(deps).invoke(initial_state(args.hours or cfg.hours))
     except (ConfigError, LLMError, PublishError) as e:

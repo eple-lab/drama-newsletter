@@ -1,7 +1,7 @@
-"""그래프 통합 테스트: 가짜 LLM·가짜 소스로 ①~⑤를 끝까지 돌린다 (C-01, C-02, C-06, C-07).
+"""그래프 통합 테스트: 가짜 LLM·가짜 소스로 ①~⑥를 끝까지 돌린다 (C-01, C-02, C-06, C-07).
 
 하는 일
-1. 정상 실행에서 로그가 ①~⑤ 순서로 나오고, 발행 카드와 footer에 프로바이더·모델이 들어가는지 확인한다.
+1. 정상 실행에서 로그가 ①~⑥ 순서로 나오고, 발행 카드와 footer에 프로바이더·모델이 들어가는지 확인한다.
 2. 소스 실패·전체 실패·0건·검수 불합격·인젝션 글이 섞인 날에도 끝까지 가는지 확인한다.
 3. DRY_RUN에서는 보내지 않고, 실제 발행 모드에서는 한 번 보낸다.
 
@@ -9,12 +9,14 @@
 
 이력
 2026-12-18  eple  처음 작성 — 그래프 통합 테스트
+2026-12-18  eple  ⑥ 발행 접두어, 발행 파이프라인(embed 방식) 주입 (D-0011)
 """
 import re
 
 import pytest
 
 from newsletter.config.settings import load_newsletter_config
+from newsletter.delivery.output import OutputPipeline
 from newsletter.domain.models import Verdict
 from newsletter.domain.state import initial_state
 from newsletter.graph.builder import Dependencies, build_graph
@@ -35,21 +37,23 @@ class Sink:
 def _run(tmp_path, sources, llm=None, dry_run=True, hours=24):
     sink = Sink()
     llm = llm or FakeLLM()
+    cfg = load_newsletter_config()
     deps = Dependencies(sources=sources, llm=llm,
-                        publisher=DiscordPublisher("https://h.example/x", dry_run, sink.post, sink.out.append),
-                        audit=AuditLog(tmp_path, now_utc), config=load_newsletter_config())
+                        output=OutputPipeline(DiscordPublisher("https://h.example/x", dry_run, sink.post, sink.out.append),
+                                              "embed", cfg.cards),
+                        audit=AuditLog(tmp_path, now_utc), config=cfg)
     return build_graph(deps).invoke(initial_state(hours)), sink, llm
 
 
 def _stages(log):
-    return [m.group(0) for line in log if (m := re.match(r"[①②③④⑤]", line))]
+    return [m.group(0) for line in log if (m := re.match(r"[①②③④⑤⑥]", line))]
 
 
 def test_c01_full_run_logs_five_stages(tmp_path):
     src = FakeSource("A", [raw(i, "A") for i in range(8)])
     result, sink, llm = _run(tmp_path, [src])
     stages = _stages(result["log"])
-    assert stages[0] == "①" and stages[1] == "②" and stages[-1] == "⑤"
+    assert stages[0] == "①" and stages[1] == "②" and stages[-1] == "⑥" and "⑤" in stages
     assert stages.count("③") == 5 and "④" in stages and stages.index("④") > max(i for i, s in enumerate(stages) if s == "③")
     assert len(result["verified"]) == 5
     assert [b.rank for b in result["verified"]] == [0, 1, 2, 3, 4]
