@@ -114,10 +114,19 @@ discord-newsletter/
 │   │   ├── select.py
 │   │   ├── report.py
 │   │   ├── verify.py
-│   │   └── publish.py
+│   │   ├── card_edit.py        # ⑤ 카드용 짧은 글 (D-0012)
+│   │   └── publish.py          # ⑥ 발행 (렌더·저장·전송은 delivery에 맡김)
+│   ├── cards/                  # 카드뉴스 (D-0011)
+│   │   ├── template.py         # 카드 8종 HTML (모든 값 escape, 스크립트 없음)
+│   │   └── renderer.py         # CardRenderer 포트, Chrome 헤드리스 → 1080×1350 PNG
+│   ├── storage/
+│   │   └── result_store.py     # result/<YYYY-MM-DD-HHMM>/ contents.md · card-news.md · PNG
+│   ├── delivery/
+│   │   └── output.py           # 렌더 → 저장 → 발행을 묶는 OutputPipeline
 │   ├── publishers/
 │   │   ├── base.py             # Publisher 포트
-│   │   └── discord.py          # embed 만들기, 한도, 전송
+│   │   ├── discord.py          # embed 만들기, 한도, 전송 (PUBLISH_STYLE=embed)
+│   │   └── discord_cards.py    # 카드 이미지 첨부 전송 (PUBLISH_STYLE=cards, 기본)
 │   └── graph/
 │       └── builder.py          # StateGraph 조립, 조건 분기, Send
 ├── tests/

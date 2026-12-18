@@ -95,6 +95,9 @@ class LLMClient(Protocol):
 | `GEMINI_API_KEY` | `google` 쓸 때 | **Secrets** | 비밀 |
 | `DISCORD_WEBHOOK_URL` | 필요 | **Secrets** | 비밀 |
 | `DRY_RUN` | 기본 `1` | 예약 실행 `0`, 수동 실행은 입력값 | 아님 |
+| `PUBLISH_STYLE` | `cards`(기본) / `embed` | Variables (없으면 `cards`) | 아님 |
+| `SAVE_RESULTS` | 기본 저장, `0`이면 안 함 | 저장 안 함(`GITHUB_ACTIONS=true`) | 아님 |
+| `CHROME_PATH` | 선택 (못 찾을 때) | 선택 (보통 `google-chrome` 자동) | 아님 |
 
 - `LLM_PROVIDER`가 비어 있으면 `claude_cli`를 쓴다(eple 결정 2026-12-18). 어느 프로바이더로 돌았는지는 로그 첫 줄에 항상 나온다.
 - Actions(`GITHUB_ACTIONS=true`)에서 `LLM_PROVIDER=claude_cli`이면 시작할 때 실패한다(CLI가 없다). 워크플로는 `vars.LLM_PROVIDER`가 없으면 `anthropic`을 쓴다.
