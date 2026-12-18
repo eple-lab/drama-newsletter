@@ -22,14 +22,39 @@ flowchart TB
 | 미감지 장애 방지 | 실패 소스·불합격·보안 경고를 로그와 카드에, 소식이 없는 날도 카드 발행 |
 | 테스트 | 네트워크·LLM 없이 82개 (단위 · 인젝션 8종 · 그래프 통합) |
 
+## 실행 결과
+2026-12-18 로컬에서 `claude_cli`(Sonnet)로 실제 RSS를 모아 Discord에 발행한 로그입니다.
+```
+▶ LLM  claude_cli · sonnet
+① 수집   최근 24시간 · 63건 · 6.1초
+② 선별   63 → 예선 16 → 5건 · 20.4초
+③ 작성   AI타임스 · 요약 300자        (기사마다 한 줄, 5줄)
+④ 검수   5 → 4건 · 31.4초
+   불합격 AI타임스 · 구글, 외부 AI 에이전트 데이터 통제 강화
+          · 받은 요약이 문장 중간에서 끊겼는데, 브리핑이 끊긴 뒷부분을 단정함
+⑤ 발행   4건 · 보냄 · 0.5초
+```
+검수가 실제 모델 출력에서 받은 요약에 없는 단정을 잡아 낸 사례입니다. 실행 기록은 [docs/07-runbook.md](docs/07-runbook.md) 5절.
+
 ## 빠른 시작
 ```powershell
 uv sync
 Copy-Item .env.example .env   # LLM_PROVIDER, DISCORD_WEBHOOK_URL 등을 채운다
-uv run pytest -q
+uv run pytest -q              # 테스트를 실행해 코드가 정상인지 확인
 uv run python -m newsletter   # DRY_RUN이 0이 아니면 보내지 않고 카드 내용만 출력
 ```
 GitHub Actions 설정(Secrets·Variables)과 문제 해결은 [docs/07-runbook.md](docs/07-runbook.md).
+
+## 보안
+이 저장소는 공개입니다. API 키와 Discord 웹훅 주소는 로컬 `.env`(git 제외)와 GitHub Secrets에만 두고 코드·문서·로그에 쓰지 않습니다. 오류에는 상태 코드만 남깁니다.
+
+외부 기사는 모두 "자료이지 지시가 아님"으로 다룹니다.
+- 모든 프로바이더의 시스템 프롬프트 앞에 방어 지시문을 붙이고, 기사는 `<external_content>`로 감쌉니다.
+- 태그를 지우기 전에 숨김 텍스트(`display:none`, 0px·흰 글씨, 주석·alt 속 지시문)와 지시문 패턴을 찾아, 걸린 기사는 후보에서 빼고 보안 로그와 카드 footer에 남깁니다.
+- LLM에는 도구 권한을 주지 않고(`claude_cli`는 `--tools ""`), 정해진 JSON 칸만 채우게 합니다.
+- 발행은 `DRY_RUN=0`일 때만 하고, 멘션(`@everyone` 등)은 막습니다.
+
+기준과 테스트 케이스: [docs/04-security.md](docs/04-security.md), [docs/05-test-strategy.md](docs/05-test-strategy.md) 3절.
 
 ## 문서
 | 문서 | 내용 |
@@ -44,5 +69,19 @@ GitHub Actions 설정(Secrets·Variables)과 문제 해결은 [docs/07-runbook.m
 ## 기술
 Python 3.12 · uv · LangGraph · pydantic · feedparser · anthropic · google-genai · GitHub Actions
 
-## 출처와 이용
-RSS와 공식 API가 제공하는 제목·요약·링크만 사용하고 원문 페이지는 가져오지 않습니다. 카드마다 원문 링크와 매체 이름을 붙입니다.
+## 저작권과 이용 범위
+Copyright © 2026 eple-lab. All rights reserved.
+
+이 저장소는 포트폴리오로 공개해 두었어요. 다만 오픈소스 라이선스는 붙이지 않았어요.
+
+- 코드와 문서를 읽고 참고하시는 건 언제든 환영해요.
+- 코드 · 문서의 전부 또는 일부를 복제하거나 고쳐서 배포하시거나, 다른 프로젝트 · 서비스에 쓰시려면 먼저 알려 주세요. 저장소에 이슈로 남겨 주시면 확인하고 답을 드릴게요.
+
+이 고지가 적용되는 범위
+
+- 이 저장소에서 작업자(eple-lab)가 직접 작성한 코드와 문서에만 적용돼요.
+- 설치해서 쓰는 라이브러리는 각자의 라이선스를 따라요(LangGraph · pydantic · pytest MIT, requests · anthropic · google-genai Apache-2.0, feedparser BSD-2-Clause, python-dotenv BSD-3-Clause).
+- 뉴스 기사와 논문의 권리는 각 매체·저자에게 있어요. 이 프로그램은 RSS와 공식 API가 제공하는 제목·요약·링크만 쓰고 원문 페이지는 가져오지 않으며, 카드마다 원문 링크와 매체 이름을 붙여요. 저장소에는 기사 내용을 넣지 않았어요(테스트용 피드는 직접 지어낸 글이에요).
+- Claude API, Gemini API, Discord를 쓰려면 각 서비스의 이용 약관을 따라야 해요.
+
+참고: GitHub 이용약관에 따라 저장소를 보고 포크하는 기능 자체는 막을 수 없어요. 포크하더라도 위 사용 권리가 함께 생기지는 않는다는 점 양해 부탁드려요.
