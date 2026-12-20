@@ -115,5 +115,5 @@ class LLMClient(Protocol):
 | python-dotenv | 1.2.4 |
 | pytest (개발) | 9.2.0 |
 
-GitHub Actions: `actions/checkout@v7`, `astral-sh/setup-uv@v10` (`gh api`로 최신 릴리스 확인).
+GitHub Actions: `actions/checkout@v7`, `astral-sh/setup-uv@v10.4.2` (`gh api`로 최신 릴리스 확인. 처음엔 `@v10`으로 적었으나 v8 이후 큰 번호 태그가 없어 Actions에서 "unable to find version" 실패 → 2026-12-20 정확한 버전으로 고정).
 - 고른 프로바이더의 키가 없으면 변수 **이름**만 알리고 실패한다. 값은 출력하지 않는다.
