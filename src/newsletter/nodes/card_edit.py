@@ -13,6 +13,7 @@
 이력
 2026-12-18  eple  처음 작성 — 카드 편집 노드
 2026-12-18  eple  통과 기사 보존, 기사별 재요청, 문장 단위·해요체 대체, 대체 이유 기록 (실제 발행 #04 카드 문제, D-0012)
+2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from collections.abc import Sequence
 from newsletter.config.settings import CardsConfig
 from newsletter.domain.models import Briefing, CardEdit, CardEditItem, CardItem, CardNews
 from newsletter.domain.state import BriefState
-from newsletter.llm.base import LLMClient, LLMError
+from newsletter.llm.base import LLMClient, LLMAuthError, LLMError
 from newsletter.llm.korean import is_korean
 from newsletter.prompts.card_edit import editor_system, editor_user, item_note, retry_note
 
@@ -160,6 +161,8 @@ def make_card_edit(llm: LLMClient, cfg: CardsConfig):
         for attempt in range(2):
             try:
                 edit = llm.structured(system, editor_user(verified, note), CardEdit)
+            except LLMAuthError:
+                raise  # 키 문제는 건너뛰지 않고 바로 멈춘다
             except LLMError as e:
                 problems = [f"응답을 받지 못했습니다 ({e})"]
             else:
@@ -190,6 +193,8 @@ def make_card_edit(llm: LLMClient, cfg: CardsConfig):
                 continue
             try:
                 one = llm.structured(system, editor_user([b], item_note(last_probs[n])), CardEditItem)
+            except LLMAuthError:
+                raise  # 키 문제는 건너뛰지 않고 바로 멈춘다
             except LLMError:
                 continue
             ps = _check_item(one, b, cfg)

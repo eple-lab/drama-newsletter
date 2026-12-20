@@ -9,13 +9,14 @@
 
 이력
 2026-12-18  eple  처음 작성 — 작성 노드
+2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
 """
 from __future__ import annotations
 
 from typing import TypedDict
 
 from newsletter.domain.models import Article, Briefing, Draft
-from newsletter.llm.base import LLMClient, LLMError
+from newsletter.llm.base import LLMClient, LLMAuthError, LLMError
 from newsletter.llm.korean import is_korean
 from newsletter.prompts.write import WRITER, write_user
 
@@ -35,6 +36,8 @@ def make_report(llm: LLMClient, min_summary: int):
         for attempt in range(2):
             try:
                 d = llm.structured(WRITER, write_user(it.title, given, it.source, retry=attempt == 1), Draft)
+            except LLMAuthError:
+                raise  # 키 문제는 건너뛰지 않고 바로 멈춘다
             except LLMError as e:
                 return {"drafted": [], "log": [f"③ 작성   {it.source} · 제외 (LLM 오류: {e})"]}
             if is_korean(f"{d.headline} {d.summary} {d.why}"):

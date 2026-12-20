@@ -9,12 +9,13 @@
 
 이력
 2026-12-18  eple  처음 작성 — 검수 노드
+2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
 """
 from __future__ import annotations
 
 from newsletter.domain.models import Verdict
 from newsletter.domain.state import BriefState
-from newsletter.llm.base import LLMClient, LLMError
+from newsletter.llm.base import LLMClient, LLMAuthError, LLMError
 from newsletter.prompts.verify import CHECKER, verify_user
 
 
@@ -25,6 +26,8 @@ def make_verify(llm: LLMClient):
         for b in drafted:
             try:
                 v = llm.structured(CHECKER, verify_user(b), Verdict)
+            except LLMAuthError:
+                raise  # 키 문제는 건너뛰지 않고 바로 멈춘다
             except LLMError as e:
                 notes.append(f"   검수 실패 {b.source} · {b.headline} · {e}")
                 continue

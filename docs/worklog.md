@@ -21,6 +21,15 @@
 | 16 | "응, 보내" → 카드뉴스 실제 발행 | 7장 보냄. #04 대체 카드 품질 문제 발견 |
 | 17 | "지금 커밋, 그다음 개선" | 커밋 후 대체 개선(통과 보존·기사별 재요청·문장 단위 해요체·이유 기록), 테스트 133. dry-run 확인 |
 
+
+## 2026-12-20
+| 순서 | 요청 (eple) | 한 일 |
+| --- | --- | --- |
+| 1 | GitHub에 무엇을 설정하나 | Secrets(DISCORD_WEBHOOK_URL, ANTHROPIC_API_KEY/GEMINI_API_KEY)와 Variables(LLM_PROVIDER, LLM_MODEL, PUBLISH_STYLE) 정리 |
+| 2 | .env.dev | 프로그램은 .env만 읽음. .env.dev가 git 무시 대상이 아니던 것을 발견 → `.gitignore`에 `.env.*` (b03b7b6) |
+| 3 | Actions 실패 1 | `astral-sh/setup-uv@v10` 태그 없음 → v10.4.2 고정 (af6a95d) |
+| 4 | Actions 실패 2 "이상한데?" | Anthropic 401이 "선별 예선 통과 0건"으로 가려짐. 로컬에서 틀린 키로 재현 → LLMAuthError로 구분, 모든 노드가 건너뛰지 않게. 테스트 142 |
+
 ### 커밋 (2026-12-18)
 - `6b982c3` docs: PRD·아키텍처·결정 기록
 - `1222625` feat(newsletter): 5단계 에이전트 구현

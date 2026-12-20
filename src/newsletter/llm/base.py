@@ -10,6 +10,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — LLM 포트
+2026-12-20  eple  401/403을 LLMAuthError로 구분 (Actions에서 인증 실패가 '선별 통과 0건'으로 가려진 문제)
 """
 from __future__ import annotations
 
@@ -26,6 +27,27 @@ class LLMError(Exception):
     """LLM 호출이 실패했을 때."""
 
 
+class LLMAuthError(LLMError):
+    """API 키 인증·권한 실패(401/403). 노드가 건너뛰지 않고 실행을 바로 멈춘다."""
+
+
+AUTH_CODES = (401, 403)
+
+
+def _status(e: BaseException):
+    code = getattr(e, "status_code", None) or getattr(e, "code", None)
+    return code if isinstance(code, int) else None
+
+
+def api_error(e: BaseException, label: str, key_name: str) -> LLMError:
+    """SDK 오류를 LLMError로 바꾼다. 401/403이면 어떤 키를 확인할지 알려 주는 LLMAuthError."""
+    code = _status(e)
+    if code in AUTH_CODES:
+        return LLMAuthError(f"{label} 키 인증 실패 (상태 코드 {code}). "
+                            f"GitHub Secrets 또는 .env의 {key_name} 값을 확인하세요")
+    return LLMError(f"{label} 호출 실패 ({describe_error(e)})")
+
+
 class LLMClient(Protocol):
     provider: str
     model: str
@@ -35,7 +57,7 @@ class LLMClient(Protocol):
 
 def describe_error(e: BaseException) -> str:
     """오류 종류와 상태 코드만 문자열로 돌려준다."""
-    code = getattr(e, "status_code", None)
+    code = _status(e)
     return f"{type(e).__name__}" + (f" (상태 코드 {code})" if code else "")
 
 

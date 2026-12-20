@@ -10,12 +10,13 @@
 
 이력
 2026-12-18  eple  처음 작성 — Gemini 프로바이더
+2026-12-20  eple  401/403은 키 이름을 알려 주는 인증 실패로 올림
 """
 from __future__ import annotations
 
 from typing import Any
 
-from newsletter.llm.base import LLMError, T, describe_error, retry_once_on_invalid
+from newsletter.llm.base import LLMError, T, api_error, retry_once_on_invalid
 from newsletter.prompts.guard import guarded_system
 
 
@@ -43,7 +44,7 @@ class GoogleClient:
                                  "schema": schema.model_json_schema()},
             )
         except Exception as e:  # noqa: BLE001
-            raise LLMError(f"Gemini API 호출 실패 ({describe_error(e)})") from None
+            raise api_error(e, "Gemini API", "GEMINI_API_KEY") from None
         text = getattr(interaction, "output_text", "") or ""
         if not text.strip():
             raise ValueError("output_text가 비어 있습니다")

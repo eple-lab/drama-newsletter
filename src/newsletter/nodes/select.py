@@ -9,6 +9,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 선별 노드
+2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from collections.abc import Sequence
 
 from newsletter.domain.models import Article, Pick, Shortlist
 from newsletter.domain.state import BriefState
-from newsletter.llm.base import LLMClient, LLMError
+from newsletter.llm.base import LLMClient, LLMAuthError, LLMError
 from newsletter.prompts.select import select_system, select_user
 
 
@@ -43,6 +44,8 @@ def make_select(llm: LLMClient, criteria: str, batch: int, pass_n: int, target: 
         for i in range(0, len(items), batch):
             try:
                 survivors += [a for a, _ in ask_picks(llm, criteria, items[i:i + batch], pass_n)]
+            except LLMAuthError:
+                raise  # 키 문제는 건너뛰지 않고 바로 멈춘다
             except LLMError as e:
                 log.append(f"   예선 묶음 {i // batch + 1} 건너뜀 · {e}")
         if not survivors:

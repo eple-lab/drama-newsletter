@@ -10,12 +10,13 @@
 
 이력
 2026-12-18  eple  처음 작성 — Claude API 프로바이더
+2026-12-20  eple  401/403은 키 이름을 알려 주는 인증 실패로 올림
 """
 from __future__ import annotations
 
 from typing import Any
 
-from newsletter.llm.base import LLMError, T, describe_error, retry_once_on_invalid
+from newsletter.llm.base import LLMError, T, api_error, retry_once_on_invalid
 from newsletter.prompts.guard import guarded_system
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -52,7 +53,7 @@ class AnthropicClient:
         except Exception as e:  # noqa: BLE001 — SDK 오류 종류가 많아 한곳에서 감싼다
             if isinstance(e, ValueError):
                 raise  # 스키마 검증 오류는 재시도 대상
-            raise LLMError(f"Claude API 호출 실패 ({describe_error(e)})") from None
+            raise api_error(e, "Claude API", "ANTHROPIC_API_KEY") from None
         if getattr(response, "stop_reason", None) == "refusal":
             raise LLMError("Claude API가 응답을 거절했습니다 (refusal)")
         parsed = getattr(response, "parsed_output", None)
