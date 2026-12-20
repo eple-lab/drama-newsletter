@@ -98,6 +98,7 @@ discord-newsletter/
 │   │   ├── claude_cli.py       # claude -p (로컬 개발용)
 │   │   ├── anthropic_api.py    # Claude API (anthropic SDK)
 │   │   ├── google_api.py       # Gemini API (google-genai SDK)
+│   │   ├── openai_api.py       # OpenAI API (openai SDK, 2026-12-20 추가)
 │   │   ├── korean.py           # 한글 비율 검사
 │   │   └── factory.py          # LLM_PROVIDER → 클라이언트
 │   ├── prompts/

@@ -36,7 +36,7 @@ flowchart TB
 | 한다 | 하지 않는다 |
 | --- | --- |
 | RSS·공식 API의 제목·요약·링크만 사용 | 기사 원문 페이지 스크래핑 |
-| LLM 프로바이더 3종 교체(Claude CLI / Claude API / Gemini API) | 프로바이더 자동 전환(한 실행은 한 프로바이더) |
+| LLM 프로바이더 4종 교체(Claude CLI / Claude API / Gemini API / OpenAI API) | 프로바이더 자동 전환(한 실행은 한 프로바이더) |
 | Discord 웹훅 발행, `DRY_RUN` 기본 | Slack·이메일 발행(자리만 둔다) |
 | 로컬 실행 + GitHub Actions 예약 실행 | 서버 상시 운영, 구독자 관리 |
 | 프롬프트 인젝션 방어(지시문 + 코드) | 사람 승인 화면 |

@@ -53,7 +53,7 @@ class AnthropicClient:
         except Exception as e:  # noqa: BLE001 — SDK 오류 종류가 많아 한곳에서 감싼다
             if isinstance(e, ValueError):
                 raise  # 스키마 검증 오류는 재시도 대상
-            raise api_error(e, "Claude API", "ANTHROPIC_API_KEY") from None
+            raise api_error(e, "Claude API", "ANTHROPIC_API_KEY", self.model) from None
         if getattr(response, "stop_reason", None) == "refusal":
             raise LLMError("Claude API가 응답을 거절했습니다 (refusal)")
         parsed = getattr(response, "parsed_output", None)

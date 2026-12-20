@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 선별 노드
 2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
+2026-12-20  eple  예선이 모두 실패하면 마지막 오류를 메시지에 붙임
 """
 from __future__ import annotations
 
@@ -41,15 +42,18 @@ def make_select(llm: LLMClient, criteria: str, batch: int, pass_n: int, target: 
 
         log: list[str] = []
         survivors: list[Article] = []
+        last_error: LLMError | None = None
         for i in range(0, len(items), batch):
             try:
                 survivors += [a for a, _ in ask_picks(llm, criteria, items[i:i + batch], pass_n)]
             except LLMAuthError:
                 raise  # 키 문제는 건너뛰지 않고 바로 멈춘다
             except LLMError as e:
+                last_error = e
                 log.append(f"   예선 묶음 {i // batch + 1} 건너뜀 · {e}")
         if not survivors:
-            raise LLMError("선별 예선에서 통과한 기사가 없습니다")
+            why = f" (마지막 오류: {last_error})" if last_error else ""
+            raise LLMError(f"선별 예선에서 통과한 기사가 없습니다{why}")
 
         finals = ask_picks(llm, criteria, survivors, target)  # 본선 실패는 실행 실패로 올린다
         picked: list[Article] = []

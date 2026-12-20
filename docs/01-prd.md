@@ -154,3 +154,5 @@
 | 날짜 | 변경 | 이유 |
 | --- | --- | --- |
 | 2026-12-18 | 참고 설계의 OpenAI(gpt-4.1-mini)를 Claude CLI / Claude API / Gemini API로 교체 | eple 결정, [D-0003](decisions/0003-llm-providers.md) |
+| 2026-12-18 | 카드뉴스(⑤ 카드 편집, ⑥ 발행)와 로컬 result 저장 추가 | eple 결정, [D-0011](decisions/0011-card-news.md), [D-0012](decisions/0012-card-edit-node.md) |
+| 2026-12-20 | OpenAI API 프로바이더 추가 (4종) | eple이 가진 키가 OpenAI 키, [D-0003](decisions/0003-llm-providers.md) 보완 2 |

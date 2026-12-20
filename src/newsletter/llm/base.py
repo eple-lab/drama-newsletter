@@ -11,6 +11,7 @@
 이력
 2026-12-18  eple  처음 작성 — LLM 포트
 2026-12-20  eple  401/403을 LLMAuthError로 구분 (Actions에서 인증 실패가 '선별 통과 0건'으로 가려진 문제)
+2026-12-20  eple  404(없는 모델)도 바로 멈추게 (OpenAI에 Claude 모델 이름이 간 일)
 """
 from __future__ import annotations
 
@@ -28,7 +29,8 @@ class LLMError(Exception):
 
 
 class LLMAuthError(LLMError):
-    """API 키 인증·권한 실패(401/403). 노드가 건너뛰지 않고 실행을 바로 멈춘다."""
+    """설정 문제로 어떤 호출도 성공할 수 없는 실패: 키 인증·권한(401/403), 없는 모델(404).
+    노드가 건너뛰지 않고 실행을 바로 멈춘다."""
 
 
 AUTH_CODES = (401, 403)
@@ -39,9 +41,12 @@ def _status(e: BaseException):
     return code if isinstance(code, int) else None
 
 
-def api_error(e: BaseException, label: str, key_name: str) -> LLMError:
-    """SDK 오류를 LLMError로 바꾼다. 401/403이면 어떤 키를 확인할지 알려 주는 LLMAuthError."""
+def api_error(e: BaseException, label: str, key_name: str, model: str | None = None) -> LLMError:
+    """SDK 오류를 LLMError로 바꾼다. 401/403·404는 무엇을 확인할지 알려 주는 LLMAuthError."""
     code = _status(e)
+    if code == 404:
+        return LLMAuthError(f"{label}에서 모델 '{model or '?'}'을(를) 찾을 수 없습니다 (상태 코드 404). "
+                            "LLM_MODEL이 이 프로바이더의 모델인지 확인하세요")
     if code in AUTH_CODES:
         return LLMAuthError(f"{label} 키 인증 실패 (상태 코드 {code}). "
                             f"GitHub Secrets 또는 .env의 {key_name} 값을 확인하세요")

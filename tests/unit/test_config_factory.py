@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 설정·팩토리 테스트
 2026-12-18  eple  PUBLISH_STYLE·[cards] 설정 테스트 추가 (D-0011)
+2026-12-20  eple  모르는 프로바이더 예를 openai → mistral (openai 지원 추가)
 """
 import pytest
 
@@ -54,8 +55,9 @@ def test_u16_missing_key_names_variable_only():
 
 
 def test_u17_unknown_provider_fails():
+    # openai는 2026-12-20 지원 프로바이더가 되어, 모르는 이름의 예를 바꿨다
     with pytest.raises(ConfigError):
-        create_client("openai", None, {"OPENAI_API_KEY": "x"})
+        create_client("mistral", None, {"MISTRAL_API_KEY": "x"})
 
 
 def test_default_and_override_models():

@@ -8,6 +8,7 @@
 | `claude_cli` | **로컬 개발용**. Actions에서는 쓰지 않는다 | 이 PC의 Claude Code 로그인 (키 없음) | `sonnet` (CLI 별칭) | `--json-schema` + `--output-format json` |
 | `anthropic` | 로컬·Actions | `ANTHROPIC_API_KEY` | `claude-sonnet-5-5` | `client.messages.parse(output_format=PydanticModel)` |
 | `google` | 로컬·Actions | `GEMINI_API_KEY` | `gemini-4-hydrogen` | `response_format` JSON 스키마 + `model_validate_json` |
+| `openai` | 로컬·Actions | `OPENAI_API_KEY` | `gpt-6.2-sol` | `client.responses.parse(text_format=PydanticModel)` → `output_parsed` |
 
 - 모델은 `LLM_MODEL`로 덮어쓸 수 있다. 비워 두면 위 기본값.
 - 고른 프로바이더는 세 곳에 보인다: 실행 로그 첫 줄, Discord 머리말 카드 footer(`생성: anthropic / claude-sonnet-5-5`), GitHub Actions 실행 로그.
@@ -86,6 +87,22 @@ class LLMClient(Protocol):
 - 설치한 `google-genai 3.11.1`에 `client.interactions.create(**body)`가 있고 반환값에 `output_text`가 있다(2026-12-18 확인).
 - 확인 못 한 것: `response_format`이 실제 서버에서 받아들여지는지(키 없음), `client.models.generate_content` 방식이 아직 지원되는지(새 문서에 없음).
 
+## 5-1. openai (OpenAI API, 2026-12-20 추가)
+- 추가 이유: eple이 가진 키가 OpenAI 프로젝트 키(`sk-proj-`)였다. 이 키를 `ANTHROPIC_API_KEY`에 넣어 Actions가 401로 실패했다. eple: "2번이고 문서 확인해도 돼" (OpenAI 프로바이더 추가).
+- SDK: `openai==3.74.1`. 호출: `client.responses.parse(model=…, input=[system, user], text_format=스키마, store=False)` → `response.output_parsed`. 거절은 출력 조각 `type == "refusal"`.
+- `store=False`: 응답을 OpenAI 쪽에 저장하지 않게 한다. temperature는 보내지 않는다. 도구는 주지 않는다.
+- 키: `OPENAI_API_KEY`(SDK 기본 변수). 401은 `AuthenticationError`(`status_code`) → `OPENAI_API_KEY`를 알려 주는 인증 실패.
+- 모델 (developers.openai.com/api/docs/models, deprecations, 2026-12-20 확인):
+  | 모델 | 문서 설명 | 메모 |
+  | --- | --- | --- |
+  | `gpt-6.3-astra` | 최상위, 복잡한 추론·코딩 | 비쌈 |
+  | **`gpt-6.2-sol`** | 성능과 비용의 균형 | **기본값** |
+  | `gpt-6-luna` | 가장 효율적, 대량 처리 | 더 싸게 돌리려면 `LLM_MODEL=gpt-6-luna` |
+  | `gpt-5`, `gpt-5-mini` | 2026-12-11 종료 | 쓰지 않음 |
+  | `gpt-4.1-mini` (참고 설계 모델) | 2027-01-14 종료 예정 | 쓰지 않음 |
+- 실제 실행(2026-12-20 22:32, dry-run): 24 → 예선 8 → 5 → 검수 5 → 카드 편집 5(재요청 0, 대체 0). 해요체 카드 정상.
+- 주의: 프로바이더를 바꿀 때 `LLM_MODEL`도 같이 바꾸거나 비운다. `.env`에 `LLM_MODEL=claude-sonnet-5-5`를 둔 채 `openai`로 돌리자 404가 났다 → 404는 "모델을 찾을 수 없음, LLM_MODEL 확인"으로 바로 멈추게 했다.
+
 ## 6. 환경변수 정리
 | 변수 | 로컬 `.env` | GitHub | 비밀 |
 | --- | --- | --- | --- |
@@ -93,6 +110,7 @@ class LLMClient(Protocol):
 | `LLM_MODEL` | 선택 | Variables (선택) | 아님 |
 | `ANTHROPIC_API_KEY` | `anthropic` 쓸 때 | **Secrets** | 비밀 |
 | `GEMINI_API_KEY` | `google` 쓸 때 | **Secrets** | 비밀 |
+| `OPENAI_API_KEY` | `openai` 쓸 때 (`sk-proj-…` 전체) | **Secrets** | 비밀 |
 | `DISCORD_WEBHOOK_URL` | 필요 | **Secrets** | 비밀 |
 | `DRY_RUN` | 기본 `1` | 예약 실행 `0`, 수동 실행은 입력값 | 아님 |
 | `PUBLISH_STYLE` | `cards`(기본) / `embed` | Variables (없으면 `cards`) | 아님 |
@@ -112,6 +130,7 @@ class LLMClient(Protocol):
 | feedparser | 6.0.14 |
 | anthropic | 2.22.0 |
 | google-genai | 3.11.1 |
+| openai | 3.74.1 (2026-12-20 추가) |
 | python-dotenv | 1.2.4 |
 | pytest (개발) | 9.2.0 |
 

@@ -17,12 +17,12 @@ flowchart TB
 | | 내용 |
 | --- | --- |
 | 역할·계층 분리 | `sources` / `llm` / `prompts` / `security` / `nodes` / `publishers` / `graph`. 노드는 포트(Protocol)만 알고, 바꿀 때 고치는 곳은 파일 하나 |
-| LLM 프로바이더 3종 | `claude_cli`(로컬 개발, 키 없음) · `anthropic`(Claude API) · `google`(Gemini API). `LLM_PROVIDER` 하나로 바꾸고, 어느 것으로 만들었는지 로그 첫 줄과 카드 footer에 표시 |
+| LLM 프로바이더 4종 | `claude_cli`(로컬 개발, 키 없음) · `anthropic`(Claude API) · `google`(Gemini API) · `openai`(OpenAI API). `LLM_PROVIDER` 하나로 바꾸고, 어느 것으로 만들었는지 로그 첫 줄과 카드 footer에 표시 |
 | 프롬프트 인젝션 방어 | "뉴스는 자료이지 지시가 아니다" 방어 지시문 + `<external_content>` 감싸기 + 숨김 텍스트·지시문 패턴 탐지 + LLM 도구 권한 없음 + 보안 로그 |
 | 카드뉴스 | 미색 바탕 카드 8장(표지·TOP 5·기사·마무리), Chrome 헤드리스로 1080×1350 PNG. 카드용 짧은 글은 별도 노드가 만들고 숫자 대조로 새 사실을 막음. 로컬은 `result/`에 저장 |
 | 환각 검수 | 작성과 다른 호출로 받은 요약과 뜻을 대조. 실제 실행에서 끊긴 요약의 뒷부분을 단정한 브리핑을 걸러 냄 |
 | 미감지 장애 방지 | 실패 소스·불합격·보안 경고를 로그와 카드에, 소식이 없는 날도 카드 발행 |
-| 테스트 | 네트워크·LLM 없이 133개 (단위 · 인젝션 8종 · 카드 · 그래프 통합) |
+| 테스트 | 네트워크·LLM 없이 149개 (단위 · 인젝션 8종 · 카드 · 그래프 통합) |
 
 ## 실행 결과
 2026-12-18 로컬에서 `claude_cli`(Sonnet)로 실제 RSS를 모아 Discord에 발행한 로그입니다.

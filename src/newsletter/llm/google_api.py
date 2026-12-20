@@ -44,7 +44,7 @@ class GoogleClient:
                                  "schema": schema.model_json_schema()},
             )
         except Exception as e:  # noqa: BLE001
-            raise api_error(e, "Gemini API", "GEMINI_API_KEY") from None
+            raise api_error(e, "Gemini API", "GEMINI_API_KEY", self.model) from None
         text = getattr(interaction, "output_text", "") or ""
         if not text.strip():
             raise ValueError("output_text가 비어 있습니다")

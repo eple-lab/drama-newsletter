@@ -23,6 +23,13 @@ C, 그리고 "로컬 소넷" = (1). eple: "로컬 소넷 사용하면서 개발�
 - `LLM_PROVIDER`가 비어 있으면 `claude_cli`를 쓴다. eple: "claude_cli로 설정". 구현 초안은 기본값 없이 실패하게 했다(버림). GitHub Actions는 워크플로가 `vars.LLM_PROVIDER || 'anthropic'`을 넣으므로 영향이 없다.
 - Gemini 기본 모델 `gemini-4-hydrogen`, 한국어가 나쁘면 `gemini-3.8-flash`로 확정. Actions 기본 `anthropic` 확정. eple: "좋아".
 
+## 보완 2 (2026-12-20): OpenAI 프로바이더 추가
+- 배경: Actions가 401로 실패. 원인은 `ANTHROPIC_API_KEY`에 OpenAI 키(`sk-proj-`)가 들어간 것. eple이 그 키가 OpenAI에서 200인 것을 직접 확인했다.
+- 선택지: (1) Anthropic 키 받기 (2) OpenAI 프로바이더 추가 (3) Gemini 키 받기.
+- 결정: (2). eple: "2번이고 문서 확인해도 돼, 작업 진행하고 테스트 진행하고 커밋 전에 나한테 알려 줘".
+- 결과: `llm/openai_api.py` 하나 + 팩토리 한 줄 + 키 이름. 노드는 고치지 않았다(D-0002의 포트 구조 덕). 기본 모델 `gpt-6.2-sol`.
+- 함께 고친 것: 401/403과 404(없는 모델)를 `LLMAuthError`로 구분해 노드가 건너뛰지 않고, 예선이 모두 실패하면 마지막 오류를 메시지에 붙인다.
+
 ## 근거
 - 개발 중 반복 실행 비용을 줄인다(CLI는 키·과금 없음).
 - 노드는 `LLMClient` 포트만 알기 때문에 프로바이더를 늘려도 노드는 그대로다(D-0002).

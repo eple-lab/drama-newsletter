@@ -29,6 +29,8 @@
 | 2 | .env.dev | 프로그램은 .env만 읽음. .env.dev가 git 무시 대상이 아니던 것을 발견 → `.gitignore`에 `.env.*` (b03b7b6) |
 | 3 | Actions 실패 1 | `astral-sh/setup-uv@v10` 태그 없음 → v10.4.2 고정 (af6a95d) |
 | 4 | Actions 실패 2 "이상한데?" | Anthropic 401이 "선별 예선 통과 0건"으로 가려짐. 로컬에서 틀린 키로 재현 → LLMAuthError로 구분, 모든 노드가 건너뛰지 않게. 테스트 142 |
+| 5 | `sk-proj-` 키 질문 | OpenAI 키임을 설명(eple이 OpenAI에서 200 확인) |
+| 6 | "2번(OpenAI 추가), 문서 확인, 커밋 전에 알려 줘" | OpenAI 문서 확인, `openai_api.py` 추가, 404·예선 실패 메시지 개선, 테스트 149, 실제 OpenAI dry-run 성공 |
 
 ### 커밋 (2026-12-18)
 - `6b982c3` docs: PRD·아키텍처·결정 기록

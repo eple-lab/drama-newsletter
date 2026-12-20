@@ -9,6 +9,7 @@
 
 이력
 2026-12-20  eple  처음 작성 — 인증 실패 테스트
+2026-12-20  eple  404 모델 오류, 예선 전체 실패 시 마지막 오류 표시
 """
 from types import SimpleNamespace
 
@@ -81,3 +82,15 @@ def test_card_edit_does_not_fall_back_on_auth_error():
     cfg = load_newsletter_config().cards
     with pytest.raises(LLMAuthError):
         make_card_edit(FakeLLM({CardEdit: AUTH, CardEditItem: AUTH}), cfg)({"verified": [briefing(0)], "collected": []})
+
+
+def test_404_is_model_error_with_model_name():
+    e = api_error(_err(404), "OpenAI API", "OPENAI_API_KEY", "claude-sonnet-5-5")
+    assert isinstance(e, LLMAuthError) and "claude-sonnet-5-5" in str(e) and "LLM_MODEL" in str(e)
+
+
+def test_select_all_prelim_failed_shows_last_error():
+    llm = FakeLLM({Shortlist: LLMError("OpenAI API 호출 실패 (APIConnectionError)")})
+    with pytest.raises(LLMError) as ei:
+        make_select(llm, "기준", 40, 8, 5)({"collected": [article(i) for i in range(3)]})
+    assert "APIConnectionError" in str(ei.value)
