@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 그래프 조립
 2026-12-18  eple  ⑤ 카드 편집 노드 추가, 0건 분기는 card_edit로, 발행기는 OutputPipeline으로 (D-0011, D-0012)
+2026-12-21  eple  select에 min_score·rules를 넘김, pass 삭제 (D-0015)
 """
 from __future__ import annotations
 
@@ -67,7 +68,7 @@ def build_graph(deps: Dependencies):
     cfg = deps.config
     g = StateGraph(BriefState)
     g.add_node("collect", _timed(make_collect(deps.sources, deps.audit)))
-    g.add_node("select", _timed(make_select(deps.llm, cfg.criteria, cfg.batch, cfg.pass_n, cfg.target)))
+    g.add_node("select", _timed(make_select(deps.llm, cfg.criteria, cfg.batch, cfg.target, cfg.min_score, cfg.rules)))
     g.add_node("report", make_report(deps.llm, cfg.min_summary), input_schema=ReportIn)
     g.add_node("verify", _timed(make_verify(deps.llm)))
     g.add_node("card_edit", _timed(make_card_edit(deps.llm, cfg.cards)))

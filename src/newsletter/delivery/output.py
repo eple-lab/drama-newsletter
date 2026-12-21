@@ -2,7 +2,7 @@
 
 하는 일
 1. style이 cards이거나 결과를 저장할 때 카드 HTML을 PNG로 그린다(임시 폴더). 그리기 실패는 cards일 때만 실행을 멈춘다.
-2. 저장이 켜져 있으면 ResultStore로 result/ 폴더에 쓴다(dry-run에서도 저장).
+2. 저장이 켜져 있으면 ResultStore로 result/ 폴더에 쓴다(dry-run에서도 저장). 선별 기록(scored)도 함께 넘긴다.
 3. Publisher에 브리핑과 카드 이미지를 넘겨 보낸다. 노드(publish)는 이 클래스만 부른다.
 
 근거: docs/02-enterprise-architecture.md 2.3 · D-0011
@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 발행 파이프라인
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
+2026-12-21  eple  선별 기록(scored)을 저장소에 넘김 (D-0015)
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from pathlib import Path
 from newsletter.cards.renderer import CardRenderer, RenderError
 from newsletter.cards.template import build_cards
 from newsletter.config.settings import CardsConfig
-from newsletter.domain.models import Briefing, CardNews, RenderedCard, RunInfo
+from newsletter.domain.models import Briefing, CardNews, RenderedCard, RunInfo, Scored
 from newsletter.publishers.base import PublishError, Publisher
 from newsletter.storage.result_store import ResultStore
 
@@ -44,7 +45,7 @@ class OutputPipeline:
         self._store = store
 
     def deliver(self, now: datetime, day: str, verified: Sequence[Briefing], news: CardNews | None,
-                info: RunInfo, log: Sequence[str]) -> DeliveryResult:
+                info: RunInfo, log: Sequence[str], scored: Sequence[Scored] = ()) -> DeliveryResult:
         """렌더 → 저장 → 발행. 올리는 오류: PublishError(cards 방식에서 렌더 실패, 전송 실패)."""
         notes: list[str] = []
         need_cards = (self._style == "cards" or self._store is not None) and news is not None
@@ -65,6 +66,6 @@ class OutputPipeline:
                     notes.append(f"카드를 그리지 못해 이미지 없이 진행했습니다 ({e})")
             saved = None
             if self._store is not None and news is not None:
-                saved = self._store.save(now, day, info, log, verified, news, rendered)
+                saved = self._store.save(now, day, info, log, verified, news, rendered, scored)
             sent = self._publisher.publish(day, verified, info, rendered if self._style == "cards" else ())
         return DeliveryResult(sent=sent, saved_dir=saved, notes=notes)

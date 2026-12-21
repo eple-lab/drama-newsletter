@@ -45,7 +45,7 @@ def test_select_rules_loaded():
     # D-0015: 공식 확정 +3, 수치 +2, 미확정 보도 −3 [가정 값]
     r = load_settings({}).newsletter.rules
     assert (r.official_bonus, r.figure_bonus, r.unconfirmed_penalty) == (3, 2, -3)
-    assert "단독" in r.unconfirmed_phrases and "물망" in r.unconfirmed_phrases
+    assert "[단독]" in r.unconfirmed_phrases and "단독" not in r.unconfirmed_phrases and "물망" in r.unconfirmed_phrases
     assert "확정" in r.official_phrases
     assert "시청률" in r.figure_words
     # 한 글자 '설'은 '설명'·'설정'에도 걸려서 넣지 않는다(…설 형태로 넣음)

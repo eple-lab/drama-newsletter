@@ -16,7 +16,9 @@ from types import SimpleNamespace
 import pytest
 
 from newsletter.config.settings import load_newsletter_config
-from newsletter.domain.models import CardEdit, CardEditItem, Draft, Shortlist, Verdict
+from newsletter.domain.models import CardEdit, CardEditItem, Draft, ScoreSheet, Verdict
+from newsletter.config.settings import load_newsletter_config as _lnc
+RULES = _lnc().rules
 from newsletter.llm.anthropic_api import AnthropicClient
 from newsletter.llm.base import LLMAuthError, LLMError, api_error
 from newsletter.llm.google_api import GoogleClient
@@ -66,9 +68,9 @@ AUTH = LLMAuthError("Claude API 키 인증 실패 (상태 코드 401)")
 
 
 def test_select_does_not_hide_auth_error():
-    llm = FakeLLM({Shortlist: AUTH})
+    llm = FakeLLM({ScoreSheet: AUTH})
     with pytest.raises(LLMAuthError):
-        make_select(llm, "기준", 40, 8, 5)({"collected": [article(i) for i in range(3)]})
+        make_select(llm, "기준", 40, 5, 5, RULES)({"collected": [article(i) for i in range(3)]})
 
 
 def test_report_and_verify_do_not_swallow_auth_error():
@@ -90,7 +92,7 @@ def test_404_is_model_error_with_model_name():
 
 
 def test_select_all_prelim_failed_shows_last_error():
-    llm = FakeLLM({Shortlist: LLMError("OpenAI API 호출 실패 (APIConnectionError)")})
+    llm = FakeLLM({ScoreSheet: LLMError("OpenAI API 호출 실패 (APIConnectionError)")})
     with pytest.raises(LLMError) as ei:
-        make_select(llm, "기준", 40, 8, 5)({"collected": [article(i) for i in range(3)]})
+        make_select(llm, "기준", 40, 5, 5, RULES)({"collected": [article(i) for i in range(3)]})
     assert "APIConnectionError" in str(ei.value)

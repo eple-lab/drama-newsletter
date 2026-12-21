@@ -63,3 +63,30 @@ def test_save_flags():
     assert load_settings({"SAVE_RESULTS": "0"}).save_results is False
     assert load_settings({"GITHUB_ACTIONS": "true"}).save_results is False
     assert load_settings({"SAVE_RESULTS": "1"}).save_results is True
+
+
+def test_selection_log_jsonl(tmp_path):
+    import json
+    from newsletter.domain.models import Scored
+    from tests.fakes import article
+    a, b = article(1), article(2)
+    scored = [Scored(article=a, llm_score=8, score=11, labels=["official", "figure"], event="사건", reason="이유 한 줄",
+                     selected=True),
+              Scored(article=b, llm_score=None, score=None, labels=[], reason="boom", selected=False,
+                     drop="점수 실패: 묶음 1")]
+    news = CardNews(cover_title="표지", cover_subtitle="", hashtags=["a"], collected_count=2)
+    folder = ResultStore(tmp_path / "result").save(NOW, "2026-12-18", INFO, [], [], news, [], scored)
+    raw = (folder / "selection-log.jsonl").read_text(encoding="utf-8")
+    assert "이유 한 줄" in raw and "\\u" not in raw
+    rows = [json.loads(line) for line in raw.splitlines()]
+    assert len(rows) == 2
+    assert rows[0]["labels"] == ["official", "figure"] and rows[0]["selected"] is True and rows[0]["at"].startswith("2026-12-1")
+    assert set(rows[0]) == {"title", "url", "source", "kind", "at", "llm_score", "score", "labels", "event", "reason",
+                            "selected", "drop"}
+    assert rows[1]["drop"] == "점수 실패: 묶음 1" and rows[1]["score"] is None
+
+
+def test_no_scored_writes_empty_selection_log(tmp_path):
+    """scored를 안 주면 빈 selection-log.jsonl을 쓴다(파일이 항상 있다)."""
+    folder = _save(ResultStore(tmp_path / "result"), tmp_path)
+    assert (folder / "selection-log.jsonl").read_text(encoding="utf-8") == ""

@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 가짜 부품
 2026-12-18  eple  CardEdit 기본 응답, FakeRenderer, 작은 PNG 만들기 추가 (D-0011, D-0012)
 2026-12-21  eple  카드 기본 응답에 short, 표지 제목 명사형
+2026-12-21  eple  선별 기본 응답을 ScoreSheet(전부 7점)로 바꿈 (D-0015)
 """
 from __future__ import annotations
 
@@ -20,8 +21,8 @@ import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from newsletter.domain.models import (Article, Briefing, CardEdit, CardEditItem, Draft, Pick, RawArticle,
-                                      Shortlist, Verdict)
+from newsletter.domain.models import (Article, Briefing, CardEdit, CardEditItem, Draft, RawArticle,
+                                      ScoreItem, ScoreSheet, Verdict)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 KOREAN_DRAFT = Draft(headline="새 모델 공개", summary="새 모델이 공개되었고 가격이 내려갔습니다.",
@@ -58,10 +59,10 @@ class FakeLLM:
 
     @staticmethod
     def _default(system: str, user: str, schema):
-        if schema is Shortlist:
-            n = int(re.search(r"(\d+)건을", system).group(1))
-            size = len(re.findall(r"^\d+\. ", user, re.M))
-            return Shortlist(picks=[Pick(index=i, reason="r", event=f"e{i}") for i in range(min(n, size))])
+        if schema is ScoreSheet:
+            idx = [int(m) for m in re.findall(r"^(\d+)\. ", user, re.M)]
+            return ScoreSheet(scores=[ScoreItem(index=i, score=7, in_scope=True, official=False, unconfirmed=False,
+                                                event=f"사건 {i}", reason="기본") for i in idx])
         if schema is Draft:
             return KOREAN_DRAFT
         if schema is Verdict:

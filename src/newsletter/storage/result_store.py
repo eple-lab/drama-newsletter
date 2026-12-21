@@ -3,7 +3,8 @@
 하는 일
 1. KST 발행 시각으로 폴더 이름을 정한다(YYYY-MM-DD-HHMM). 이미 있으면 -초(SS)를 붙이고, 그래도 겹치면 숫자를 더 붙인다.
 2. contents.md에는 검수를 통과한 본문 전체(줄이지 않음)와 실행 로그·보안 경고를, card-news.md에는 카드에 쓴 줄인 글을 쓴다.
-3. 카드 PNG를 폴더로 복사한다. 저장 여부(SAVE_RESULTS, GitHub Actions)의 판단은 설정이 하고, 여기서는 하지 않는다.
+3. selection-log.jsonl에 기사마다 한 줄(점수·라벨·고름/탈락 이유)을 쓴다. 선별 기록(scored)을 안 주면 빈 파일이다.
+4. 카드 PNG를 폴더로 복사한다. 저장 여부(SAVE_RESULTS, GitHub Actions)의 판단은 설정이 하고, 여기서는 하지 않는다.
 
 근거: docs/02-enterprise-architecture.md 2.3 · D-0011
 
@@ -12,15 +13,17 @@
 2026-12-18  eple  card-news.md에 대체 이유 표시 (D-0012)
 2026-12-21  eple  마무리 문구에서 '7시 30분' 뺌 (D-0013)
 2026-12-21  eple  TOP 5 목차에 짧은 제목 기록
+2026-12-21  eple  selection-log.jsonl 저장 추가 (D-0015)
 """
 from __future__ import annotations
 
+import json
 import shutil
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from newsletter.domain.models import Briefing, CardNews, RenderedCard, RunInfo
+from newsletter.domain.models import Briefing, CardNews, RenderedCard, RunInfo, Scored
 
 KST = timezone(timedelta(hours=9))
 
@@ -55,6 +58,19 @@ def card_news_md(day: str, news: CardNews, cards: Sequence[RenderedCard]) -> str
     return "\n".join(out)
 
 
+def selection_log_lines(scored: Sequence[Scored]) -> str:
+    """선별 기록을 한 줄 JSON(한글 그대로)으로 만든다."""
+    rows = []
+    for s in scored:
+        a = s.article
+        rows.append(json.dumps({
+            "title": a.title, "url": a.url, "source": a.source, "kind": a.kind, "at": a.at.isoformat(),
+            "llm_score": s.llm_score, "score": s.score, "labels": s.labels, "event": s.event,
+            "reason": s.reason, "selected": s.selected, "drop": s.drop,
+        }, ensure_ascii=False))
+    return "".join(r + "\n" for r in rows)
+
+
 class ResultStore:
     def __init__(self, root: Path) -> None:
         self._root = Path(root)
@@ -74,10 +90,11 @@ class ResultStore:
         raise OSError("결과 폴더 이름을 정하지 못했습니다")
 
     def save(self, now: datetime, day: str, info: RunInfo, log: Sequence[str], verified: Sequence[Briefing],
-             news: CardNews, cards: Sequence[RenderedCard]) -> Path:
+             news: CardNews, cards: Sequence[RenderedCard], scored: Sequence[Scored] = ()) -> Path:
         folder = self._new_dir(now)
         (folder / "contents.md").write_text(contents_md(day, info, log, verified), encoding="utf-8")
         (folder / "card-news.md").write_text(card_news_md(day, news, cards), encoding="utf-8")
+        (folder / "selection-log.jsonl").write_text(selection_log_lines(scored), encoding="utf-8")
         for c in cards:
             shutil.copyfile(c.path, folder / c.filename)
         return folder

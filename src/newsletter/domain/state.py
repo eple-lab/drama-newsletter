@@ -9,19 +9,21 @@
 이력
 2026-12-18  eple  처음 작성 — State 정의
 2026-12-18  eple  card_news 칸 추가 (D-0012)
+2026-12-21  eple  scored 칸 추가(이어 붙이지 않고 바꿔 씀) (D-0015)
 """
 from __future__ import annotations
 
 import operator
 from typing import Annotated, TypedDict
 
-from newsletter.domain.models import Article, Briefing, CardNews
+from newsletter.domain.models import Article, Briefing, CardNews, Scored
 
 
 class BriefState(TypedDict):
     hours: int
     collected: list[Article]
     picked: list[Article]
+    scored: list[Scored]
     drafted: Annotated[list[Briefing], operator.add]
     verified: list[Briefing]
     card_news: CardNews | None
@@ -35,6 +37,7 @@ def initial_state(hours: int) -> BriefState:
         "hours": hours,
         "collected": [],
         "picked": [],
+        "scored": [],
         "drafted": [],
         "verified": [],
         "card_news": None,

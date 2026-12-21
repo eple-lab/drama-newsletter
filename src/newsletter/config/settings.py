@@ -15,6 +15,7 @@
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 2026-12-21  eple  드라마 전환: rss kind, [select] min_score·rules, [verify] max_rewrites 추가, [hf_papers] 삭제 (D-0014~0016)
 2026-12-21  eple  [naver] 설정(queries, display) 추가 (D-0014)
+2026-12-21  eple  [select] pass 삭제 — 점수 선별로 예선이 없어짐 (D-0015)
 """
 from __future__ import annotations
 
@@ -81,7 +82,6 @@ class NewsletterConfig:
     user_agent: str
     timeout_seconds: int
     batch: int
-    pass_n: int
     target: int
     min_score: float
     criteria: str
@@ -119,7 +119,6 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
             user_agent=str(http["user_agent"]),
             timeout_seconds=int(http["timeout_seconds"]),
             batch=int(sel["batch"]),
-            pass_n=int(sel["pass"]),
             target=int(sel["target"]),
             min_score=float(sel["min_score"]),
             criteria=str(sel["criteria"]),

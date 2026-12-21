@@ -1,7 +1,7 @@
 """기사·선별·브리핑·검수·보안 이벤트의 pydantic 모델.
 
 하는 일
-1. Article, RawArticle, Pick, Shortlist, Draft, Briefing, Verdict, Finding, SecurityEvent, RunInfo를 정의한다.
+1. Article, RawArticle, ScoreItem, ScoreSheet, Scored, Draft, Briefing, Verdict, Finding, SecurityEvent, RunInfo를 정의한다.
 2. 다른 계층을 가져오지 않는다(순수 모델). 네트워크·LLM 호출도 하지 않는다.
 
 근거: docs/02-enterprise-architecture.md 3.1~3.2 · D-0002
@@ -13,6 +13,7 @@
 2026-12-18  eple  CardItem에 대체 이유 note 추가 (D-0012)
 2026-12-21  eple  카드 제목 명사형, TOP 5 목차용 short 추가 (D-0012)
 2026-12-21  eple  RawArticle·Article에 kind 추가 (D-0014)
+2026-12-21  eple  Pick·Shortlist 삭제, Article에 labels·score, ScoreItem·ScoreSheet·Scored·LABELS 추가 (D-0015)
 """
 from __future__ import annotations
 
@@ -42,20 +43,43 @@ class Article(BaseModel):
     at: datetime
     summary: str
     kind: str = "press"  # official / press
+    labels: list[str] = Field(default_factory=list)  # LABELS 중 선별에서 붙인 것 (D-0015)
+    score: float | None = None  # 선별 총점(LLM 점수 + 가산·감점)
 
 
-class Pick(BaseModel):
-    """선별에서 고른 기사 한 건에 대해 LLM이 채우는 칸."""
+LABELS = ("official", "figure", "unconfirmed")
+LABEL_KO = {"official": "확정", "figure": "수치", "unconfirmed": "보도"}
+
+
+class ScoreItem(BaseModel):
+    """선별에서 기사 한 건에 대해 LLM이 채우는 칸."""
 
     index: int = Field(description="후보 목록에서의 번호")
-    reason: str = Field(description="왜 골랐는지 한 문장")
-    event: str = Field(description="이 기사가 다루는 사건을 짧은 이름으로. 같은 사건이면 같은 이름")
+    score: int = Field(description="기준 문장에 대한 관련성·화제성 0~10점")
+    in_scope: bool = Field(description="사생활·열애·결혼·사건사고·논란이거나 드라마와 무관한 예능·음악·영화만의 소식이면 false")
+    official: bool = Field(description="방송사·제작사·OTT·소속사가 공식 발표·확정한 내용이면 true")
+    unconfirmed: bool = Field(description="단독 보도·검토 중·물망·~설·~로 알려졌다처럼 확정되지 않은 보도면 true")
+    event: str = Field(description="같은 작품·사건이면 같은 짧은 이름. 예: '작품명 캐스팅'")
+    reason: str = Field(description="점수를 그렇게 준 이유 한 줄")
 
 
-class Shortlist(BaseModel):
-    """고른 기사 여러 건."""
+class ScoreSheet(BaseModel):
+    """기사 묶음 하나에 대한 점수표."""
 
-    picks: list[Pick]
+    scores: list[ScoreItem]
+
+
+class Scored(BaseModel):
+    """선별 기록 한 건: 점수·라벨·고름/탈락과 그 이유 (selection-log의 한 줄)."""
+
+    article: Article
+    llm_score: int | None
+    score: float | None
+    labels: list[str] = Field(default_factory=list)
+    event: str = ""
+    reason: str  # LLM의 이유 또는 실패 이유
+    selected: bool
+    drop: str = ""  # 탈락 이유. 골랐으면 빈 문자열
 
 
 class Draft(BaseModel):

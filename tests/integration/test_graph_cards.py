@@ -67,7 +67,7 @@ def test_cards_style_sends_eight_pngs_and_saves(tmp_path):
     assert len(folders) == 1
     names = sorted(p.name for p in folders[0].iterdir())
     assert names == ["01-cover.png", "02-top5.png", "03-article-01.png", "04-article-02.png", "05-article-03.png",
-                     "06-article-04.png", "07-article-05.png", "08-outro.png", "card-news.md", "contents.md"]
+                     "06-article-04.png", "07-article-05.png", "08-outro.png", "card-news.md", "contents.md", "selection-log.jsonl"]
     assert any(line.startswith("   결과 저장 result/") for line in result["log"])
     assert "63" not in folders[0].name
 
