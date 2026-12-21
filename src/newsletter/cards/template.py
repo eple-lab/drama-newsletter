@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 카드 8종 HTML 템플릿
 2026-12-18  eple  표지 제목 줄바꿈을 브라우저에 맡김("AI"만 한 줄 남던 문제) (D-0011)
 2026-12-18  eple  왜 중요한가가 빈 대체 카드는 그 칸을 뺌 (D-0012)
+2026-12-21  eple  마무리 문구에서 '7시 30분' 뺌 (예약 실행 시각이 바뀌고 늦게 시작할 수 있어서, D-0013)
 """
 from __future__ import annotations
 
@@ -115,7 +116,7 @@ def article(news: CardNews, index: int, cfg: CardsConfig) -> str:
 
 def outro(day: str) -> str:
     body = ('<p class="t" style="font-size:22px;line-height:1.45;margin-top:auto;margin-bottom:auto">원문은 카드마다<br>링크로 이어져 있어요.</p>'
-            '<p style="font-size:14px;color:#222;line-height:1.7">내일 아침 7시 30분에<br>다시 만나요</p>')
+            '<p style="font-size:14px;color:#222;line-height:1.7">내일 아침에<br>다시 만나요</p>')
     return _card(_mmdd(day), body)
 
 
