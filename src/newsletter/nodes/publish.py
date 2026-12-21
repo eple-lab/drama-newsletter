@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 발행 노드
 2026-12-18  eple  보안 경고 내용을 RunInfo로 넘김 (D-0006 보완)
 2026-12-18  eple  카드 편집 노드가 생겨 ⑤→⑥, 발행 파이프라인(카드·저장)으로 위임 (D-0011)
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ KST = timezone(timedelta(hours=9))
 
 def make_publish(output: OutputPipeline, provider: str, model: str,
                  now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)):
+    """publish 노드를 만든다. 올리는 오류: PublishError(OutputPipeline에서 그대로)."""
     def publish(state: BriefState) -> dict:
         verified = state["verified"]
         events = state["security_events"]

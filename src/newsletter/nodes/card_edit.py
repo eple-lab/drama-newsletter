@@ -15,6 +15,7 @@
 2026-12-18  eple  통과 기사 보존, 기사별 재요청, 문장 단위·해요체 대체, 대체 이유 기록 (실제 발행 #04 카드 문제, D-0012)
 2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
 2026-12-21  eple  제목이 '요'로 끝나면 재요청, TOP 5 목차용 short 검사·대체 (D-0012)
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -167,6 +168,7 @@ def _fallback_item(rank: int, b: Briefing, cfg: CardsConfig, reason: str) -> Car
 
 
 def make_card_edit(llm: LLMClient, cfg: CardsConfig):
+    """card_edit 노드를 만든다. 올리는 오류: LLMAuthError(그대로). 그 밖의 LLMError는 기사 단위로 건너뛰거나 대체한다."""
     def card_edit(state: BriefState) -> dict:
         verified = list(state["verified"])
         collected = len(state["collected"])

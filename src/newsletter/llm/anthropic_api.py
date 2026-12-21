@@ -11,6 +11,7 @@
 이력
 2026-12-18  eple  처음 작성 — Claude API 프로바이더
 2026-12-20  eple  401/403은 키 이름을 알려 주는 인증 실패로 올림
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ class AnthropicClient:
         self._use_fallbacks = use_fallbacks
 
     def structured(self, system: str, user: str, schema: type[T]) -> T:
+        """구조화된 출력 한 건을 받는다. 올리는 오류: LLMAuthError(키·권한·없는 모델 — 노드가 건너뛰면 안 됨), LLMError(그 밖의 실패)."""
         return retry_once_on_invalid(lambda: self._once(system, user, schema))
 
     def _once(self, system: str, user: str, schema: type[T]) -> T:

@@ -12,6 +12,7 @@
 2026-12-18  eple  LLM_PROVIDER가 비면 claude_cli (D-0003 보완)
 2026-12-18  eple  [cards] 길이 규칙과 PUBLISH_STYLE·SAVE_RESULTS 설정 추가 (D-0011)
 2026-12-21  eple  [cards] toc_max(TOP 5 목차 제목 글자 수) 추가 (D-0012)
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -77,7 +78,7 @@ class Settings:
 
 
 def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
-    """toml 파일을 읽어 NewsletterConfig로 만든다."""
+    """toml 파일을 읽어 NewsletterConfig로 만든다. 올리는 오류: ConfigError(파일이 없거나 형식이 틀림)."""
     target = path or DEFAULT_CONFIG_PATH
     try:
         with open(target, "rb") as f:
@@ -110,7 +111,7 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
 
 
 def load_settings(env: Mapping[str, str] | None = None, config_path: Path | None = None) -> Settings:
-    """환경변수(env 기본값은 os.environ)와 toml로 Settings를 만든다."""
+    """환경변수(env 기본값은 os.environ)와 toml로 Settings를 만든다. 올리는 오류: ConfigError(값이 틀림, DRY_RUN=0인데 웹훅 없음)."""
     e = os.environ if env is None else env
     # 비어 있으면 로컬 개발용 claude_cli (eple 결정 2026-12-18). Actions는 워크플로가 anthropic을 넣는다
     provider = (e.get("LLM_PROVIDER") or "").strip() or "claude_cli"

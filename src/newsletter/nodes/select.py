@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 선별 노드
 2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
 2026-12-20  eple  예선이 모두 실패하면 마지막 오류를 메시지에 붙임
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ def ask_picks(llm: LLMClient, criteria: str, items: Sequence[Article], n: int) -
 
 
 def make_select(llm: LLMClient, criteria: str, batch: int, pass_n: int, target: int):
+    """select 노드를 만든다. 올리는 오류: LLMAuthError(그대로), LLMError(예선이 모두 실패하거나 본선 실패)."""
     def select(state: BriefState) -> dict:
         items = state["collected"]
         if not items:

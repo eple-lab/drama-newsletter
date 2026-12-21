@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 검수 노드
 2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from newsletter.prompts.verify import CHECKER, verify_user
 
 
 def make_verify(llm: LLMClient):
+    """verify 노드를 만든다. 올리는 오류: LLMAuthError(그대로). 그 밖의 LLMError는 기사 단위로 건너뛰거나 대체한다."""
     def verify(state: BriefState) -> dict:
         drafted = sorted(state["drafted"], key=lambda b: b.rank)
         kept, notes = [], []

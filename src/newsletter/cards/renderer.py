@@ -10,6 +10,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — Chrome 렌더러
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -37,7 +38,9 @@ class RenderError(Exception):
 
 
 class CardRenderer(Protocol):
-    def render(self, html: str, out_png: Path) -> None: ...
+    def render(self, html: str, out_png: Path) -> None:
+        """HTML 한 장을 PNG로 그린다. 올리는 오류: RenderError(실행 실패, 시간 초과, 크기가 1080×1350이 아님)."""
+        ...
 
 
 def find_chrome(env: Mapping[str, str], which: Callable[[str], str | None] = shutil.which,
@@ -91,6 +94,7 @@ class ChromeRenderer:
         return args
 
     def render(self, html: str, out_png: Path) -> None:
+        """Chrome 헤드리스로 그린다. 올리는 오류: RenderError(실행 실패, 시간 초과, 크기가 1080×1350이 아님)."""
         out_png = Path(out_png).resolve()
         with tempfile.TemporaryDirectory(prefix="card-") as tmp:
             page = Path(tmp) / "card.html"

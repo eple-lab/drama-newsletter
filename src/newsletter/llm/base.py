@@ -12,6 +12,7 @@
 2026-12-18  eple  처음 작성 — LLM 포트
 2026-12-20  eple  401/403을 LLMAuthError로 구분 (Actions에서 인증 실패가 '선별 통과 0건'으로 가려진 문제)
 2026-12-20  eple  404(없는 모델)도 바로 멈추게 (OpenAI에 Claude 모델 이름이 간 일)
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -57,7 +58,9 @@ class LLMClient(Protocol):
     provider: str
     model: str
 
-    def structured(self, system: str, user: str, schema: type[T]) -> T: ...
+    def structured(self, system: str, user: str, schema: type[T]) -> T:
+        """구조화된 출력 한 건을 받는다. 올리는 오류: LLMAuthError(키·권한·없는 모델 — 노드가 건너뛰면 안 됨), LLMError(그 밖의 실패)."""
+        ...
 
 
 def describe_error(e: BaseException) -> str:

@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 팩토리
 2026-12-20  eple  openai 프로바이더 추가 (D-0003 보완)
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ DEFAULT_MODELS = {
 
 
 def create_client(provider: str, model_override: str | None, env: Mapping[str, str]) -> LLMClient:
-    """프로바이더 이름으로 클라이언트를 만든다."""
+    """프로바이더 이름으로 클라이언트를 만든다. 올리는 오류: ConfigError(모르는 프로바이더, 키·CLI 없음, Actions에서 claude_cli)."""
     if provider not in DEFAULT_MODELS:
         raise ConfigError("LLM_PROVIDER가 올바르지 않습니다 (claude_cli | anthropic | google | openai 중 하나)")
     model = model_override or DEFAULT_MODELS[provider]

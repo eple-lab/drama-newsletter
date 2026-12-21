@@ -10,6 +10,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 카드 이미지 발행기
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -58,6 +59,7 @@ class DiscordCardsPublisher:
 
     def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo,
                 images: Sequence[RenderedCard] = ()) -> bool:
+        """Discord로 보낸다. 올리는 오류: PublishError(웹훅 없음, 카드 이미지 없음, 전송 실패·상태 코드)."""
         files = list(images)[:FILE_MAX]
         content = build_content(day, briefings, info)
         if self._dry_run:

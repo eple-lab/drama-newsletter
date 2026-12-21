@@ -9,6 +9,7 @@
 이력
 2026-12-18  eple  처음 작성 — 발행 포트
 2026-12-18  eple  publish에 카드 이미지(images) 인자 추가 (D-0011)
+2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
 
@@ -25,5 +26,6 @@ class PublishError(Exception):
 class Publisher(Protocol):
     def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo,
                 images: Sequence[RenderedCard] = ()) -> bool:
-        """images는 카드 이미지(embed 발행기는 쓰지 않는다). 실제로 보냈으면 True, dry-run이라 보내지 않았으면 False."""
+        """images는 카드 이미지(embed 발행기는 쓰지 않는다). 실제로 보냈으면 True, dry-run이라 보내지 않았으면 False.
+        올리는 오류: PublishError(웹훅 없음, 전송 실패 — 메시지에 웹훅 주소는 넣지 않는다)."""
         ...
