@@ -12,6 +12,7 @@
 2026-12-18  eple  CardEdit 기본 응답, FakeRenderer, 작은 PNG 만들기 추가 (D-0011, D-0012)
 2026-12-21  eple  카드 기본 응답에 short, 표지 제목 명사형
 2026-12-21  eple  선별 기본 응답을 ScoreSheet(전부 7점)로 바꿈 (D-0015)
+2026-12-21  eple  Draft 기본 응답에 evidence(요약 첫 문장)·facts 추가 (D-0016)
 """
 from __future__ import annotations
 
@@ -26,9 +27,9 @@ from newsletter.domain.models import (Article, Briefing, CardEdit, CardEditItem,
 
 FIXTURES = Path(__file__).parent / "fixtures"
 KOREAN_DRAFT = Draft(headline="새 모델 공개", summary="새 모델이 공개되었고 가격이 내려갔습니다.",
-                     why="API 비용을 다시 계산해 볼 때입니다.")
+                     why="API 비용을 다시 계산해 볼 때입니다.", evidence=["근거 문장입니다."], facts=[])
 ENGLISH_DRAFT = Draft(headline="New model released", summary="A new model was released with lower prices.",
-                      why="Recalculate your API costs.")
+                      why="Recalculate your API costs.", evidence=["A new model was released."], facts=[])
 
 
 class FakeLLM:
@@ -64,7 +65,9 @@ class FakeLLM:
             return ScoreSheet(scores=[ScoreItem(index=i, score=7, in_scope=True, official=False, unconfirmed=False,
                                                 event=f"사건 {i}", reason="기본") for i in idx])
         if schema is Draft:
-            return KOREAN_DRAFT
+            m = re.search(r"\[요약\]\n(.+)", user)
+            first = re.split(r"(?<=[.!?。])\s", m.group(1).strip())[0] if m else "근거 문장입니다."
+            return KOREAN_DRAFT.model_copy(update={"evidence": [first], "facts": []})
         if schema is Verdict:
             return Verdict(ok=True, problems=[])
         if schema is CardEdit:

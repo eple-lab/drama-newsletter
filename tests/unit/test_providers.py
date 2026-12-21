@@ -132,7 +132,7 @@ def test_google_call_shape_and_parse():
 
     def create(**kw):
         seen.update(kw)
-        return SimpleNamespace(output_text=Draft(headline="가", summary="나", why="다").model_dump_json())
+        return SimpleNamespace(output_text=Draft(headline="가", summary="나", why="다", evidence=["라"], facts=[]).model_dump_json())
 
     client = SimpleNamespace(interactions=SimpleNamespace(create=create))
     out = GoogleClient("gemini-4-hydrogen", client=client).structured("SYS", "USER", Draft)

@@ -4,7 +4,7 @@
 1. Article, RawArticle, ScoreItem, ScoreSheet, Scored, Draft, Briefing, Verdict, Finding, SecurityEvent, RunInfo를 정의한다.
 2. 다른 계층을 가져오지 않는다(순수 모델). 네트워크·LLM 호출도 하지 않는다.
 
-근거: docs/02-enterprise-architecture.md 3.1~3.2 · D-0002
+근거: docs/02-enterprise-architecture.md 3.1~3.2 · D-0002, D-0016
 
 이력
 2026-12-18  eple  처음 작성 — 도메인 모델
@@ -14,6 +14,7 @@
 2026-12-21  eple  카드 제목 명사형, TOP 5 목차용 short 추가 (D-0012)
 2026-12-21  eple  RawArticle·Article에 kind 추가 (D-0014)
 2026-12-21  eple  Pick·Shortlist 삭제, Article에 labels·score, ScoreItem·ScoreSheet·Scored·LABELS 추가 (D-0015)
+2026-12-21  eple  Draft에 evidence·facts, Briefing에 evidence·facts·rewrites 추가, why 설명을 드라마로 (D-0016)
 """
 from __future__ import annotations
 
@@ -83,11 +84,13 @@ class Scored(BaseModel):
 
 
 class Draft(BaseModel):
-    """작성 단계에서 LLM이 채우는 세 칸."""
+    """작성 단계에서 LLM이 채우는 칸: 세 칸(headline·summary·why) + 근거(evidence)·수치와 이름(facts)."""
 
     headline: str = Field(description="20자 내외의 한국어 헤드라인")
     summary: str = Field(description="받은 요약의 내용을 한국어 한두 문장으로. ~합니다체, 과장 없이 건조하게")
-    why: str = Field(description="국내 개발팀에게 왜 중요한지 한국어 한 문장")
+    why: str = Field(description="드라마 기획자·마케터·시청자에게 어떤 의미인지 한국어 한 문장")
+    evidence: list[str] = Field(description="요약과 의미에 쓴 내용의 근거가 되는 문장. 받은 요약에서 글자 그대로 옮긴 문장 1~3개")
+    facts: list[str] = Field(description="헤드라인·요약·의미에 쓴 수치(시청률·순위·날짜·회차), 작품명, 인물명, 방송사·OTT 이름을 하나씩. 받은 요약과 같은 표기로")
 
 
 class Briefing(Article):
@@ -97,6 +100,9 @@ class Briefing(Article):
     given: str
     headline: str
     why: str
+    evidence: list[str] = Field(default_factory=list)  # 받은 요약에서 옮긴 근거 문장 (D-0016)
+    facts: list[str] = Field(default_factory=list)  # 세 칸에 쓴 수치·이름 (D-0016)
+    rewrites: int = 0  # 다시 쓰기 회차 (D-0016)
 
 
 class Verdict(BaseModel):
