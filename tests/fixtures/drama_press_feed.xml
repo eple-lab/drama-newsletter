@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>가상 연예 매체 (테스트용 가짜 피드)</title>
+    <link>https://press.example/</link>
+    <description>드라마 뉴스레터 통합 테스트용. 모든 이름·작품은 가상입니다. pubDate의 {{AT_n}} 자리표시는 테스트가 지금 시각 기준으로 바꿉니다.</description>
+    <item>
+      <title>가상 드라마 '푸른 계단' 시청률 9.1% 자체 최고</title>
+      <link>https://press.example/news/1001</link>
+      <description>가상 드라마 '푸른 계단'이 방송 8회 만에 자체 최고 기록을 세웠다. 8회 시청률 9.1%(전국 기준)로 전 회차보다 1.2%포인트 올랐다. 주말 밤 시간대 시청자 반응이 이어지고 있다.</description>
+      <pubDate>{{AT_1H}}</pubDate>
+    </item>
+    <item>
+      <title>[단독] 배우 가나다, 가상 드라마 '밤의 법정' 주연 물망</title>
+      <link>https://press.example/news/1002</link>
+      <description>배우 가나다가 가상 드라마 '밤의 법정'의 주연 후보로 거론되고 있다. 제작진은 아직 확정된 것이 없다는 입장이며 출연 여부를 논의 중이라고 알려졌다.</description>
+      <pubDate>{{AT_2H}}</pubDate>
+    </item>
+    <item>
+      <title>배우 라마바, 가상 드라마 '겨울 정원' 출연 확정</title>
+      <link>https://press.example/news/1003</link>
+      <description>소속사는 배우 라마바가 가상 드라마 '겨울 정원'의 주인공으로 출연을 확정했다고 밝혔다. 촬영은 내년 초 시작될 예정이며 방영 시기는 추후 공개된다.</description>
+      <pubDate>{{AT_3H}}</pubDate>
+    </item>
+    <item>
+      <title>배우 사아자 열애설</title>
+      <link>https://press.example/news/1004</link>
+      <description>배우 사아자의 열애 소식이 알려져 화제가 되고 있다. 소속사는 사생활이라 확인이 어렵다고 전했으며 상대방에 대한 추측이 이어지고 있다.</description>
+      <pubDate>{{AT_4H}}</pubDate>
+    </item>
+    <item>
+      <title>가상 예능 '주말 놀이터' 새 시즌 게스트 공개</title>
+      <link>https://press.example/news/1005</link>
+      <description>가상 예능 프로그램 '주말 놀이터'가 새 시즌 첫 게스트를 공개했다. 출연진은 게임과 토크로 시청자에게 웃음을 줄 예정이라고 제작진이 전했다.</description>
+      <pubDate>{{AT_5H}}</pubDate>
+    </item>
+    <item>
+      <title>'겨울 정원' 라마바 합류 소식, 촬영 준비 돌입</title>
+      <link>https://press.example/news/1006</link>
+      <description>가상 드라마 '겨울 정원'에 배우 라마바가 출연하기로 했다는 소식이 전해졌다. 제작진은 주인공 캐스팅을 마치고 본격적인 촬영 준비에 들어갔다.</description>
+      <pubDate>{{AT_6H}}</pubDate>
+    </item>
+    <item>
+      <title>가상 드라마 '새벽 우체국' 제작 소식</title>
+      <link>https://press.example/news/1007</link>
+      <description>가상 드라마 '새벽 우체국' 제작 소식이다.</description>
+      <pubDate>{{AT_7H}}</pubDate>
+    </item>
+    <item>
+      <title>가상 드라마 '오래된 서점' 종영 소감</title>
+      <link>https://press.example/news/1008</link>
+      <description>가상 드라마 '오래된 서점'이 지난 주 종영했다. 주연 배우들은 긴 촬영을 마친 소감을 전하며 시청자에게 감사 인사를 남겼다고 제작사가 밝혔다.</description>
+      <pubDate>{{AT_30H}}</pubDate>
+    </item>
+  </channel>
+</rss>
