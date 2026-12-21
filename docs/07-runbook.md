@@ -62,7 +62,7 @@ result/2026-12-18-1726/        ← 뉴스를 작성한 시각(KST), 같은 분�
    - **Variables**: `LLM_PROVIDER` (`anthropic` 또는 `google`, 없으면 `anthropic`), 선택 `LLM_MODEL`
 2. Actions 탭 → `매일 브리핑` → Run workflow (처음에는 `dry_run` 켠 채로) → 로그의 "LLM 프로바이더 = …" 줄과 ①~⑥ 확인.
 3. 문제없으면 `dry_run`을 끄고 다시 실행 → Discord 확인.
-4. 이후 매일 07:30 KST(UTC 22:30) 자동 실행. GitHub 예약 실행은 몇 분~한 시간 늦을 수 있다.
+4. 이후 매일 07:13 KST(UTC 22:13) 자동 실행. GitHub 예약 실행은 늦게 시작할 수 있다(07:30 예약일 때 실제로 10:10~10:30에 돌았다, [D-0013](decisions/0013-schedule-time.md)).
 5. 공개 저장소는 60일 동안 활동이 없으면 예약 실행이 꺼질 수 있다. Actions 탭에서 다시 켠다.
 
 ## 4. 문제가 생겼을 때

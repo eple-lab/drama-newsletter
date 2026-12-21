@@ -195,7 +195,7 @@ discord-newsletter/
 | 수집 | requests, feedparser | RSS·API |
 | LLM | `claude` CLI / anthropic SDK / google-genai SDK | [03-llm-providers.md](03-llm-providers.md) |
 | 테스트 | pytest | |
-| 예약 실행 | GitHub Actions cron `30 22 * * *` (UTC) = 07:30 KST | |
+| 예약 실행 | GitHub Actions cron `13 22 * * *` (UTC) = 07:13 KST | 정각·반각은 예약 실행이 몰려 피함 ([D-0013](decisions/0013-schedule-time.md)) |
 | 버전 | `pyproject.toml`에 고정, `uv.lock`으로 잠금 | 3번 레이어: 버전 고정 |
 
 ## 5. 비기능 요구

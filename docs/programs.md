@@ -3,7 +3,7 @@
 | 이름 | 하는 일 | 상태 | 위치 |
 | --- | --- | --- | --- |
 | newsletter (본체) | 5단계 그래프 실행: 수집 → 선별 → 작성 → 검수 → 발행 | 사용 중 | `src/newsletter/`, `uv run python -m newsletter` |
-| 매일 브리핑 워크플로 | 매일 07:30 KST 실행, 수동 실행 시 dry-run 선택 | 작성 완료, Actions 실행 확인 전 | `.github/workflows/daily.yml` |
+| 매일 브리핑 워크플로 | 매일 07:13 KST 실행, 수동 실행 시 dry-run 선택 | 작성 완료, Actions 실행 확인 전 | `.github/workflows/daily.yml` |
 | 테스트 | 단위·인젝션·통합 149개, 네트워크·LLM 없이 | 사용 중 | `tests/`, `uv run pytest -q` |
 | 설정 | 소스·선별 기준·숫자 | 사용 중 | `config/newsletter.toml` |
 

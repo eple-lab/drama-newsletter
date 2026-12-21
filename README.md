@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TB
-    S([매일 07:30 KST]) --> C[① 수집<br/>RSS 5곳 + HF Daily Papers API]
+    S([매일 07:13 KST]) --> C[① 수집<br/>RSS 5곳 + HF Daily Papers API]
     C --> SE[② 선별<br/>점수 대신 비교 · 예선 40→8, 본선 5]
     SE -->|기사마다 Send| R[③ 작성<br/>headline · summary · why]
     SE -->|0건| CE

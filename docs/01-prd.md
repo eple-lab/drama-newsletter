@@ -41,7 +41,7 @@
 | F-09 | Discord embed 발행, 한도 지키기, `DRY_RUN` 기본 | ⑤ | 0건이면 "새 소식 없음" 카드 |
 | F-10 | 프로바이더 선택(`LLM_PROVIDER`, 비우면 `claude_cli`)과 표시 3곳 | 공통 | 로그 첫 줄, Discord 머리말 footer, Actions 로그 |
 | F-11 | 실행 로그: 단계마다 건수, 소요 시간 | 공통 | 콘솔 출력 + 선택적 파일 |
-| F-12 | 예약 실행: GitHub Actions 매일 07:30 KST, 수동 실행 시 dry-run 선택 | 운영 | |
+| F-12 | 예약 실행: GitHub Actions 매일 07:13 KST(2026-12-21 07:30에서 변경, D-0013), 수동 실행 시 dry-run 선택 | 운영 | |
 
 ## 5. 단계별 규칙
 

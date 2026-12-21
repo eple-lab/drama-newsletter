@@ -12,7 +12,7 @@
 | 바꾸고 싶은 것 | 카드 다섯 장만 읽고 원문을 열지 바로 정할 수 있게 한다 |
 
 ## 대표 시나리오
-1. 매일 07:30(KST) GitHub Actions가 실행된다.
+1. 매일 07:13(KST) GitHub Actions가 실행된다(예약 실행은 늦게 시작할 수 있다, [D-0013](decisions/0013-schedule-time.md)).
 2. RSS 5곳과 Hugging Face Daily Papers API에서 최근 24시간 글을 모은다.
 3. 글끼리 비교해 다섯 건을 고른다(점수 매기기 아님).
 4. 기사마다 `headline` / `summary` / `why` 세 칸의 한국어 브리핑을 쓴다.
