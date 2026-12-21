@@ -1,6 +1,6 @@
-# discord-newsletter 문서
+# drama-newsletter 문서
 
-AI 업계 소식을 매일 아침 다섯 건으로 골라 요약하고, 검수를 거쳐 Discord로 보내는 LangGraph 뉴스레터 에이전트의 문서입니다.
+드라마 업계·트렌드 소식(캐스팅 확정, 제작 변동, 시청률·OTT 순위)을 매일 아침 3~5건으로 골라 요약하고, 검수를 거쳐 Discord로 보내는 LangGraph 뉴스레터 에이전트의 문서입니다. [discord-newsletter](https://github.com/eple-lab/discord-newsletter)(AI 뉴스)에서 출발했습니다.
 
 ## 읽는 순서
 
@@ -15,6 +15,7 @@ AI 업계 소식을 매일 아침 다섯 건으로 골라 요약하고, 검수�
 | [06-open-questions.md](06-open-questions.md) | 아직 정하지 않은 것과 추천 | eple |
 | [07-runbook.md](07-runbook.md) | 설치, 실행, GitHub Actions 설정, 문제 해결, 실행 기록 | 실행하는 사람 |
 | [programs.md](programs.md) | 프로그램과 모듈 목록 | 개발자 |
+| [08-design-notes.md](08-design-notes.md) | 설계 노트: 분야·소스·선별·구조·실행 기록·회고 | 처음 보는 사람, 검토자 |
 | [decisions/README.md](decisions/README.md) | 결정 기록 목록 (D-번호) | 모두 |
 | [worklog.md](worklog.md) | 작업 일지 | 이어받는 세션 |
 
