@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 발행 파이프라인
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 2026-12-21  eple  선별 기록(scored)을 저장소에 넘김 (D-0015)
+2026-12-21  eple  건너뛴 기사(skipped)를 저장소와 발행기에 넘김 (D-0016)
 """
 from __future__ import annotations
 
@@ -45,7 +46,7 @@ class OutputPipeline:
         self._store = store
 
     def deliver(self, now: datetime, day: str, verified: Sequence[Briefing], news: CardNews | None,
-                info: RunInfo, log: Sequence[str], scored: Sequence[Scored] = ()) -> DeliveryResult:
+                info: RunInfo, log: Sequence[str], scored: Sequence[Scored] = (), skipped: Sequence[str] = ()) -> DeliveryResult:
         """렌더 → 저장 → 발행. 올리는 오류: PublishError(cards 방식에서 렌더 실패, 전송 실패)."""
         notes: list[str] = []
         need_cards = (self._style == "cards" or self._store is not None) and news is not None
@@ -66,6 +67,6 @@ class OutputPipeline:
                     notes.append(f"카드를 그리지 못해 이미지 없이 진행했습니다 ({e})")
             saved = None
             if self._store is not None and news is not None:
-                saved = self._store.save(now, day, info, log, verified, news, rendered, scored)
-            sent = self._publisher.publish(day, verified, info, rendered if self._style == "cards" else ())
+                saved = self._store.save(now, day, info, log, verified, news, rendered, scored, skipped)
+            sent = self._publisher.publish(day, verified, info, rendered if self._style == "cards" else (), skipped)
         return DeliveryResult(sent=sent, saved_dir=saved, notes=notes)

@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 참고 노트북의 build_embeds/send 이식
 2026-12-18  eple  footer에 보안 경고 내용(최대 5줄) 표시 (D-0006 보완)
 2026-12-18  eple  포트에 맞춰 images 인자를 받고 무시 (D-0011)
+2026-12-21  eple  머리 제목 '드라마 브리핑', publish가 skipped 인자를 받고 무시 (D-0016)
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
@@ -54,7 +55,7 @@ def footer_text(info: RunInfo) -> str:
 
 
 def _assemble(day: str, arts: Sequence[Briefing], info: RunInfo) -> list[dict]:
-    header = {"title": f"🗞️ {day} · AI 브리핑", "description": f"오늘은 {len(arts)}건을 골랐습니다.",
+    header = {"title": f"🗞️ {day} · 드라마 브리핑", "description": f"오늘은 {len(arts)}건을 골랐습니다.",
               "footer": {"text": footer_text(info)}}
     embeds = [header]
     for i, a in enumerate(arts, 1):
@@ -89,7 +90,7 @@ class DiscordPublisher:
         self._out = out
 
     def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo,
-                images: Sequence[RenderedCard] = ()) -> bool:
+                images: Sequence[RenderedCard] = (), skipped: Sequence[str] = ()) -> bool:
         """Discord로 보낸다. 올리는 오류: PublishError(웹훅 없음, 전송 실패·상태 코드)."""
         embeds = build_embeds(day, briefings, info)
         if self._dry_run:

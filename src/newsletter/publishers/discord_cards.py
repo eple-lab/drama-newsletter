@@ -2,7 +2,7 @@
 
 하는 일
 1. 멀티파트 한 통을 보낸다: payload_json(username, content, allowed_mentions 차단, attachments) + files[i] PNG(최대 10장).
-2. content는 "🗞️ 날짜 AI 브리핑 · 생성: provider / model", 기사 줄("N. 헤드라인 — <url>"), 보안 경고 줄(최대 5줄 x 120자)이며
+2. content는 "🗞️ 날짜 드라마 브리핑 · 생성: provider / model", 기사 줄("N. 헤드라인 — <url>"), 보안 경고 줄(최대 5줄 x 120자), 검수 제외 건수 한 줄이며
    2000자를 넘으면 기사 줄을 뒤에서부터 뺀다. 링크는 <>로 감싸 미리보기를 막는다.
 3. DRY_RUN이면 내용과 파일 이름만 출력하고 보내지 않는다. 실패는 상태 코드만 담은 PublishError(웹훅 주소 없음).
 
@@ -10,6 +10,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 카드 이미지 발행기
+2026-12-21  eple  머리 '드라마 브리핑', 검수 제외 건수 한 줄 (D-0016)
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 """
 from __future__ import annotations
@@ -28,8 +29,8 @@ CONTENT_MAX = 2000
 FILE_MAX = 10
 
 
-def build_content(day: str, briefings: Sequence[Briefing], info: RunInfo) -> str:
-    head = f"🗞️ {day} AI 브리핑 · 생성: {info.provider} / {info.model}"
+def build_content(day: str, briefings: Sequence[Briefing], info: RunInfo, skipped: Sequence[str] = ()) -> str:
+    head = f"🗞️ {day} 드라마 브리핑 · 생성: {info.provider} / {info.model}"
     tail: list[str] = []
     if info.security_warnings > 0:
         tail.append(f"⚠️ 보안 경고 {info.security_warnings}건")
@@ -37,6 +38,8 @@ def build_content(day: str, briefings: Sequence[Briefing], info: RunInfo) -> str
         rest = info.security_warnings - min(len(info.security_details), DETAIL_LINES)
         if rest > 0:
             tail.append(f"- 외 {rest}건 (로그 확인)")
+    if skipped:
+        tail.append(f"검수 제외 {len(skipped)}건")
     lines = [f"{i}. {' '.join(b.headline.split())} — <{b.url}>" for i, b in enumerate(briefings, 1)]
     if not briefings:
         lines = ["오늘은 새 소식이 없어요."]
@@ -58,10 +61,10 @@ class DiscordCardsPublisher:
         self._out = out
 
     def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo,
-                images: Sequence[RenderedCard] = ()) -> bool:
+                images: Sequence[RenderedCard] = (), skipped: Sequence[str] = ()) -> bool:
         """Discord로 보낸다. 올리는 오류: PublishError(웹훅 없음, 카드 이미지 없음, 전송 실패·상태 코드)."""
         files = list(images)[:FILE_MAX]
-        content = build_content(day, briefings, info)
+        content = build_content(day, briefings, info, skipped)
         if self._dry_run:
             self._out(f"[dry-run] 카드 이미지 {len(files)}장 · 보내지 않음")
             self._out(content)

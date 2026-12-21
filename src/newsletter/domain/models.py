@@ -168,6 +168,7 @@ class CardItem(BaseModel):
     at: datetime
     url: str
     note: str = ""   # 대체 문구를 썼다면 그 이유 (card-news.md·로그에 남긴다)
+    labels: list[str] = Field(default_factory=list)  # 브리핑의 라벨(확정·수치·보도), 카드 칩으로 그린다 (D-0015)
 
 
 class CardNews(BaseModel):
@@ -178,6 +179,7 @@ class CardNews(BaseModel):
     hashtags: list[str]
     items: list[CardItem] = Field(default_factory=list)
     collected_count: int = 0
+    skipped_count: int = 0   # 검수에서 뺀 기사 수 (D-0016)
 
 
 class RenderedCard(BaseModel):

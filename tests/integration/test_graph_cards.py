@@ -69,7 +69,8 @@ def test_cards_style_sends_eight_pngs_and_saves(tmp_path):
     assert names == ["01-cover.png", "02-top5.png", "03-article-01.png", "04-article-02.png", "05-article-03.png",
                      "06-article-04.png", "07-article-05.png", "08-outro.png", "card-news.md", "contents.md", "selection-log.jsonl"]
     assert any(line.startswith("   결과 저장 result/") for line in result["log"])
-    assert "63" not in folders[0].name
+    import re
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d{4}(-\d{2})?(-\d+)?", folders[0].name)   # 시각 이름(수집 건수가 섞이지 않음). "63" 포함 검사는 16시 36분에 깨졌다
 
 
 def test_dry_run_still_saves_but_sends_nothing(tmp_path):

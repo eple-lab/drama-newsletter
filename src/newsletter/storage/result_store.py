@@ -14,6 +14,7 @@
 2026-12-21  eple  마무리 문구에서 '7시 30분' 뺌 (D-0013)
 2026-12-21  eple  TOP 5 목차에 짧은 제목 기록
 2026-12-21  eple  selection-log.jsonl 저장 추가 (D-0015)
+2026-12-21  eple  contents.md에 라벨·'검수에서 뺀 기사' 절, 제목 '드라마 브리핑', card-news.md 점수 선별 문구 (D-0015, D-0016)
 """
 from __future__ import annotations
 
@@ -23,18 +24,22 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from newsletter.domain.models import Briefing, CardNews, RenderedCard, RunInfo, Scored
+from newsletter.domain.models import LABEL_KO, Briefing, CardNews, RenderedCard, RunInfo, Scored
 
 KST = timezone(timedelta(hours=9))
 
 
-def contents_md(day: str, info: RunInfo, log: Sequence[str], verified: Sequence[Briefing]) -> str:
-    out = [f"# {day} AI 브리핑 · 생성: {info.provider} / {info.model}", "", "## 실행 로그", "", "```", *log, "```", ""]
+def contents_md(day: str, info: RunInfo, log: Sequence[str], verified: Sequence[Briefing],
+                skipped: Sequence[str] = ()) -> str:
+    out = [f"# {day} 드라마 브리핑 · 생성: {info.provider} / {info.model}", "", "## 실행 로그", "", "```", *log, "```", ""]
     if not verified:
         out += ["오늘은 새 소식이 없어요.", ""]
     for i, b in enumerate(verified, 1):
-        out += [f"## {i}. {b.headline}", "", b.summary, "", f"**왜 중요한가** {b.why}", "",
+        tag = "·".join(LABEL_KO[k] for k in b.labels if k in LABEL_KO)
+        out += [f"## {i}. {'[' + tag + '] ' if tag else ''}{b.headline}", "", b.summary, "", f"**왜 중요한가** {b.why}", "",
                 f"{b.source} · {b.at.astimezone(KST).strftime('%Y-%m-%d %H:%M')} KST · [원문]({b.url})", ""]
+    if skipped:
+        out += ["## 검수에서 뺀 기사", ""] + [f"- {' '.join(x.split())}" for x in skipped] + [""]
     if info.security_warnings:
         out += [f"## 보안 경고 {info.security_warnings}건", ""] + [f"- {d}" for d in info.security_details] + [""]
     return "\n".join(out)
@@ -47,7 +52,10 @@ def card_news_md(day: str, news: CardNews, cards: Sequence[RenderedCard]) -> str
            f"- 해시태그: {' '.join('#' + t for t in news.hashtags)}", ""]
     if news.items:
         out += ["## Top5 카드", ""] + [f"{it.rank:02d}. {it.short or it.headline}" for it in news.items]
-        out += ["", f"{news.collected_count}건을 서로 비교해 골랐어요", ""]
+        foot = f"{news.collected_count}건 중 점수로 골랐어요"
+        if news.skipped_count > 0:
+            foot += f" · 검수에서 {news.skipped_count}건 뺐어요"
+        out += ["", foot, ""]
     for it in news.items:
         out += [f"## 기사 카드 #{it.rank:02d}", ""] + ([f"> {it.note}", ""] if it.note else []) + [
                 f"**{it.headline}**", "", it.summary, "", it.why or "(왜 중요한가: 대체 카드라 비움)", "",
@@ -90,9 +98,9 @@ class ResultStore:
         raise OSError("결과 폴더 이름을 정하지 못했습니다")
 
     def save(self, now: datetime, day: str, info: RunInfo, log: Sequence[str], verified: Sequence[Briefing],
-             news: CardNews, cards: Sequence[RenderedCard], scored: Sequence[Scored] = ()) -> Path:
+             news: CardNews, cards: Sequence[RenderedCard], scored: Sequence[Scored] = (), skipped: Sequence[str] = ()) -> Path:
         folder = self._new_dir(now)
-        (folder / "contents.md").write_text(contents_md(day, info, log, verified), encoding="utf-8")
+        (folder / "contents.md").write_text(contents_md(day, info, log, verified, skipped), encoding="utf-8")
         (folder / "card-news.md").write_text(card_news_md(day, news, cards), encoding="utf-8")
         (folder / "selection-log.jsonl").write_text(selection_log_lines(scored), encoding="utf-8")
         for c in cards:

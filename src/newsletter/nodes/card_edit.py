@@ -16,6 +16,7 @@
 2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
 2026-12-21  eple  제목이 '요'로 끝나면 재요청, TOP 5 목차용 short 검사·대체 (D-0012)
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
+2026-12-21  eple  라벨 전달, 보도 표현 검사, 드라마 문구, 건너뛴 기사 수 (D-0015, D-0016)
 """
 from __future__ import annotations
 
@@ -30,14 +31,16 @@ from newsletter.llm.korean import is_korean
 from newsletter.prompts.card_edit import editor_system, editor_user, item_note, retry_note
 
 EMPTY_TITLE = "오늘은 새 소식이 없어요"
-FALLBACK_TAGS = ["AI뉴스", "개발팀", "eple-lab"]
+FALLBACK_TAGS = ["드라마", "캐스팅", "eple-lab"]
+REPORT_PREFIX = "보도에 따르면 "
+_REPORT_WORDS = ("알려", "전해", "보도", "검토", "물망", "예정인 것으로", "가능성")   # 보도 기사에 남아야 할 표현
 _DIGITS = re.compile(r"\d+")
 _TAG = re.compile(r"[\w\-]+")
 _SENT_END = re.compile(r"(?<=[.!?。])\s+")
 
 
 def subtitle(n: int) -> str:
-    return f"오늘 개발팀이 알아야 할 AI 뉴스 {n}가지"
+    return f"드라마 캐스팅·제작·시청률 소식 {n}가지"
 
 
 def cut_sentences(text: str, limit: int) -> str:
@@ -119,6 +122,8 @@ def _check_item(it, b: Briefing, cfg: CardsConfig) -> list[str]:
     joined = f"{it.headline} {it.short} {it.summary} {it.why}"
     if not is_korean(joined):
         probs.append("한국어로 쓰세요")
+    if "unconfirmed" in b.labels and not any(w in it.summary for w in _REPORT_WORDS):
+        probs.append("보도 기사인데 확정처럼 씀(~로 알려졌다처럼 쓰기)")
     bad = _bad_digits(joined, _source_text(b))
     if bad:
         probs.append(f"본문에 없는 숫자 {', '.join(bad)}는 쓰지 마세요")
@@ -154,6 +159,8 @@ def _fallback_item(rank: int, b: Briefing, cfg: CardsConfig, reason: str) -> Car
     """LLM 없이 검수 통과 문장으로 만든다. 문장 중간에서 자르지 않고, 왜 중요한가가 길면 비운다."""
     why = cut_sentences(to_haeyo(b.why), cfg.why_max)
     room = cfg.summary_max if why else cfg.summary_max + cfg.why_max   # why를 비우면 그 자리를 요약이 쓴다
+    if "unconfirmed" in b.labels:
+        room -= len(REPORT_PREFIX)   # 뒤에 붙일 수 있는 '보도에 따르면 ' 자리를 미리 비운다
     summary = cut_sentences(to_haeyo(b.summary), room)
     if not summary:   # 첫 문장부터 길면 마지막 수단: 띄어쓰기에서 끊고 '…'
         words, summary = to_haeyo(b.summary).split(), ""
@@ -162,9 +169,11 @@ def _fallback_item(rank: int, b: Briefing, cfg: CardsConfig, reason: str) -> Car
                 break
             summary = f"{summary} {w}".strip()
         summary += "…"
+    if "unconfirmed" in b.labels and not any(w in summary for w in _REPORT_WORDS):
+        summary = REPORT_PREFIX + summary   # 보도 기사를 확정처럼 읽히지 않게
     headline = b.headline if len(b.headline) <= cfg.headline_max else short_title(b.headline, cfg.headline_max)
     return CardItem(rank=rank, headline=headline, short=short_title(headline, cfg.toc_max), summary=summary, why=why, source=b.source, at=b.at,
-                    url=b.url, note=f"대체: {reason}")
+                    url=b.url, note=f"대체: {reason}", labels=list(b.labels))
 
 
 def make_card_edit(llm: LLMClient, cfg: CardsConfig):
@@ -172,9 +181,11 @@ def make_card_edit(llm: LLMClient, cfg: CardsConfig):
     def card_edit(state: BriefState) -> dict:
         verified = list(state["verified"])
         collected = len(state["collected"])
+        skipped = len(state.get("skipped", []))
         if not verified:
-            news = CardNews(cover_title=EMPTY_TITLE, cover_subtitle="", hashtags=FALLBACK_TAGS[: cfg.hashtags],
-                            items=[], collected_count=collected)
+            news = CardNews(cover_title=EMPTY_TITLE, cover_subtitle=f"검수를 넘은 소식이 없어 {skipped}건을 뺐어요" if skipped > 0 else "",
+                            hashtags=FALLBACK_TAGS[: cfg.hashtags], items=[], collected_count=collected,
+                            skipped_count=skipped)
             return {"card_news": news, "log": ["⑤ 카드 편집   새 소식 없음 (LLM 호출 없음)"]}
 
         system = editor_system(cfg)
@@ -242,13 +253,13 @@ def make_card_edit(llm: LLMClient, cfg: CardsConfig):
                 log_extra.append(f"   #{n:02d} 대체: {reason}")
             else:
                 items.append(CardItem(rank=n, headline=it.headline.strip(), short=it.short.strip(), summary=it.summary.strip(),
-                                      why=it.why.strip(), source=b.source, at=b.at, url=b.url))
+                                      why=it.why.strip(), source=b.source, at=b.at, url=b.url, labels=list(b.labels)))
         if cover is None:
             cover = (cut_sentences(items[0].headline, cfg.cover_title_max) or items[0].headline,
                      FALLBACK_TAGS[: cfg.hashtags])
             log_extra.append("   표지 제목·해시태그는 대체 문구를 썼습니다")
         news = CardNews(cover_title=cover[0], cover_subtitle=subtitle(len(items)), hashtags=cover[1], items=items,
-                        collected_count=collected)
+                        collected_count=collected, skipped_count=skipped)
         return {"card_news": news,
                 "log": [f"⑤ 카드 편집   {len(items)}건 · 재요청 {retries} · 대체 {fallbacks}"] + log_extra}
 

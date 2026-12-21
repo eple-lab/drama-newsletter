@@ -22,7 +22,7 @@ EVIL = '<script>alert("x")</script> & \'q\''
 def news(n=5, **kw):
     items = [CardItem(rank=i, headline=f"헤드라인 {i}", summary="요약이에요.", why="이유예요.", source="출처",
                       at=datetime(2026, 12, 17, 3, tzinfo=timezone.utc), url="https://x.example/") for i in range(1, n + 1)]
-    base = dict(cover_title="표지 제목이에요", cover_subtitle=f"오늘 개발팀이 알아야 할 AI 뉴스 {n}가지",
+    base = dict(cover_title="표지 제목이에요", cover_subtitle=f"드라마 캐스팅·제작·시청률 소식 {n}가지",
                 hashtags=["하나", "둘", "셋"], items=items, collected_count=63)
     base.update(kw)
     return CardNews(**base)
@@ -49,7 +49,7 @@ def test_article_tag_is_zero_padded_and_cover_has_date():
 
 def test_top5_uses_collected_count_and_item_count():
     html = build_cards(news(3, collected_count=77), "2026-12-18", CFG)[1].html
-    assert "77건을 서로 비교해 골랐어요" in html and "3가지 소식" in html and ">01<" in html
+    assert "77건 중 점수로 골랐어요" in html and "3가지 소식" in html and ">01<" in html
 
 
 def test_names_follow_item_count():

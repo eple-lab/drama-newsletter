@@ -21,7 +21,7 @@ CFG = load_newsletter_config().cards
 GOOD = dict(headline="새 모델 공개", short="새 모델 공개", summary="새 모델이 나왔고 가격이 내려갔어요.", why="비용을 다시 계산해 봐요.")
 
 
-def edit(items=None, cover="AI 에이전트가 값을 내기 시작했다", tags=("AI", "개발팀", "에이전트")):
+def edit(items=None, cover="AI 에이전트가 값을 내기 시작했다", tags=("드라마", "캐스팅", "에이전트")):
     items = items if items is not None else [CardEditItem(no=1, **GOOD), CardEditItem(no=2, **GOOD)]
     return CardEdit(cover_title=cover, hashtags=list(tags), items=items)
 
@@ -44,8 +44,8 @@ def test_happy_path_one_call():
     assert llm.count(CardEdit) == 1
     assert [i.rank for i in news.items] == [1, 2]
     assert news.items[0].headline == GOOD["headline"] and news.items[0].url == st["verified"][0].url
-    assert news.items[0].source == "S" and news.cover_subtitle == "오늘 개발팀이 알아야 할 AI 뉴스 2가지"
-    assert news.hashtags == ["AI", "개발팀", "에이전트"] and news.collected_count == 63
+    assert news.items[0].source == "S" and news.cover_subtitle == "드라마 캐스팅·제작·시청률 소식 2가지"
+    assert news.hashtags == ["드라마", "캐스팅", "에이전트"] and news.collected_count == 63
     assert "재요청 0 · 대체 0" in out["log"][0] and out["log"][0].startswith("⑤ 카드 편집")
 
 
