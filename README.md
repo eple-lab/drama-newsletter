@@ -27,10 +27,10 @@ flowchart TB
 | 카드뉴스 | 미색 바탕 카드 8장(표지·TOP 5·기사·마무리, 기사 카드에 확정·수치·보도 라벨 칩), Chrome 헤드리스로 1080×1350 PNG. 카드용 짧은 글은 별도 노드가 만들고 숫자 대조로 새 사실을 막음. 로컬은 `result/`에 저장 |
 | 환각 검수 | 코드가 수치·이름·근거 문장을 받은 요약과 글자로 대조하고, 작성과 다른 호출로 뜻도 대조해요. 불합격은 이유를 붙여 2회까지 다시 쓰고, 넘으면 건너뛰어 카드에 건수를 남겨요 |
 | 미감지 장애 방지 | 실패 소스·불합격·보안 경고를 로그와 카드에, 소식이 없는 날도 카드 발행 |
-| 테스트 | 네트워크·LLM 없이 268개 (단위 · 인젝션 8종 · 카드 · 그래프 통합 · 가상 드라마 피드 3곳 통합) |
+| 테스트 | 네트워크·LLM 없이 284개 (단위 · 인젝션 8종 · 카드 · 그래프 통합 · 가상 드라마 피드 3곳 통합) |
 
 ## 실행 결과
-AI 뉴스 시절의 실행 로그는 출발점 저장소 [discord-newsletter](https://github.com/eple-lab/discord-newsletter)에 있습니다. 드라마 뉴스레터의 실행 기록은 [docs/08-design-notes.md](docs/08-design-notes.md) 5절에 있어요(dry-run까지 했고, 실제 발행은 아직이에요).
+AI 뉴스 시절의 실행 로그는 출발점 저장소 [discord-newsletter](https://github.com/eple-lab/discord-newsletter)에 있습니다. 드라마 뉴스레터의 실행 기록과 성능 수치는 [docs/08-design-notes.md](docs/08-design-notes.md) 5절, 정리본은 [REPORT.md](REPORT.md)에 있어요.
 
 ## 빠른 시작
 ```powershell
@@ -40,6 +40,35 @@ uv run pytest -q              # 테스트를 실행해 코드가 정상인지 �
 uv run python -m newsletter   # DRY_RUN이 0이 아니면 보내지 않고 카드 내용만 출력
 ```
 GitHub Actions 설정(Secrets·Variables)과 문제 해결은 [docs/07-runbook.md](docs/07-runbook.md).
+
+## 실행하면 남는 것
+**실행 로그 (LangGraph 노드별)** — 실행하면 터미널에 노드마다 한 줄씩 건수와 시간이 나오고, 탈락·불합격 이유가 그 아래에 붙어요. 같은 로그가 `contents.md`의 "실행 로그" 절에도 저장돼요. 예(2026-12-21 첫 dry-run):
+```text
+▶ LLM  claude_cli · claude-sonnet-5-5
+① 수집   최근 24시간 · 113건 · 2.6초
+② 선별   113건 → 5건 (범위 밖 107 · 하한 미달 0 · 중복 0 · 건수 초과 1 · 점수 실패 0 · 점수 없음 0) · 73.6초
+   ✓ 12점 [확정·수치] …
+③ 작성   마이데일리 연예 · 요약 1000자
+④ 검수 1차   5건 → 통과 5 · 다시 쓰기 0 · 건너뜀 0 · 43.0초
+⑤ 카드 편집   5건 · 재요청 1 · 대체 0 · 31.3초
+⑥ 발행   5건 · dry-run · 83.0초
+```
+검수에 떨어진 기사가 있으면 `④ 검수 2차`, `③ 작성 … 다시 쓰기 1회차`처럼 차례가 이어져요.
+
+**결과 파일** — 실행마다 `result/<YYYY-MM-DD-HHMM>/` 폴더가 생겨요(`DRY_RUN`이어도 저장, `SAVE_RESULTS=0`이면 저장 안 함).
+
+| 파일 | 내용 |
+| --- | --- |
+| `01-cover.png` … `08-outro.png` | Discord로 보내는(보낼) 카드뉴스 이미지 |
+| `contents.md` | 검수를 통과한 브리핑 전문(라벨·왜 중요한가·원문 링크), 실행 로그, 보안 경고, 검수에서 뺀 기사와 이유 |
+| `card-news.md` | 카드에 들어간 짧은 글 |
+| `selection-log.jsonl` | 모은 기사 전부의 점수·라벨·이유·탈락 사유(한 줄에 한 기사) |
+
+숨김 지시문 같은 보안 경고는 `logs/security-YYYYMMDD.jsonl`에도 남아요. `result/`와 `logs/`는 git에 올리지 않아요.
+
+**GitHub Actions에서 내려받기** — Actions 실행 화면 맨 아래 **Artifacts**의 `result-<실행 번호>`를 누르면 위와 같은 결과 폴더를 zip으로 받을 수 있어요(14일 보관). 실행 로그는 같은 화면의 `uv run python -m newsletter` 단계를 펼치면 보여요.
+
+**검수 평가셋** — 검수가 틀린 요약을 얼마나 잡는지 실제 LLM으로 재요: `uv run python eval/run_verify_eval.py`. 설명은 [eval/README.md](eval/README.md), 결과는 `eval/results/`.
 
 ## 보안
 이 저장소는 공개입니다. API 키와 Discord 웹훅 주소는 로컬 `.env`(git 제외)와 GitHub Secrets에만 두고 코드·문서·로그에 쓰지 않습니다. 오류에는 상태 코드만 남깁니다.
