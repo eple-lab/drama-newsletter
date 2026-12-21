@@ -11,6 +11,7 @@
 이력
 2026-12-18  eple  처음 작성 — 진입점
 2026-12-18  eple  PUBLISH_STYLE·SAVE_RESULTS, Chrome 확인, 발행 파이프라인 조립 (D-0011)
+2026-12-21  eple  소스 kind, 네이버 소스(키가 있을 때만), run_graph로 recursion_limit 명시 (D-0014, D-0016)
 """
 from __future__ import annotations
 
@@ -21,12 +22,12 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
+from langgraph.errors import GraphRecursionError
 
 from newsletter.cards.renderer import ChromeRenderer, require_chrome
 from newsletter.config.settings import ConfigError, load_settings
 from newsletter.delivery.output import OutputPipeline
-from newsletter.domain.state import initial_state
-from newsletter.graph.builder import Dependencies, build_graph
+from newsletter.graph.builder import Dependencies, run_graph
 from newsletter.llm.base import LLMError
 from newsletter.llm.factory import create_client
 from newsletter.publishers.base import PublishError
@@ -79,7 +80,10 @@ def main(argv: list[str] | None = None) -> int:
         deps = Dependencies(
             sources=sources, llm=llm, output=output,
             audit=AuditLog(REPO_ROOT / "logs"), config=cfg)
-        result = build_graph(deps).invoke(initial_state(args.hours or cfg.hours))
+        result = run_graph(deps, args.hours or cfg.hours)
+    except GraphRecursionError:
+        print("오류: 그래프가 단계 한도(recursion_limit)를 넘어 멈췄습니다. 다시 쓰기 고리를 확인하세요.", file=sys.stderr)
+        return 1
     except (ConfigError, LLMError, PublishError) as e:
         print(f"오류: {e}", file=sys.stderr)
         return 1
