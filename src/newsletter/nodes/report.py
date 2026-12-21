@@ -37,7 +37,7 @@ def make_report(llm: LLMClient, min_summary: int):
         it, rank = state["item"], state["rank"]
         given = it.summary
         if len(given) < min_summary:
-            return {"drafted": [], "log": [f"③ 작성   {it.source} · 제외 (요약 {len(given)}자)"]}
+            return {"drafted": [], "log": [f"③ 작성   {it.source} · 선별 #{rank + 1} · 제외 (요약 {len(given)}자)"]}
         feedback, rewrites = state.get("feedback") or [], state.get("rewrites") or 0
         again = f" · 다시 쓰기 {rewrites}회차" if rewrites else ""
         retried = False
@@ -47,14 +47,14 @@ def make_report(llm: LLMClient, min_summary: int):
             except LLMAuthError:
                 raise  # 키 문제는 건너뛰지 않고 바로 멈춘다
             except LLMError as e:
-                return {"drafted": [], "log": [f"③ 작성   {it.source} · 제외 (LLM 오류: {e})"]}
+                return {"drafted": [], "log": [f"③ 작성   {it.source} · 선별 #{rank + 1} · 제외 (LLM 오류: {e})"]}
             if is_korean(f"{d.headline} {d.summary} {d.why}"):
                 if not any(e.strip() for e in d.evidence):
-                    return {"drafted": [], "log": [f"③ 작성   {it.source} · 제외 (근거 문장 없음){again}"]}
+                    return {"drafted": [], "log": [f"③ 작성   {it.source} · 선별 #{rank + 1} · 제외 (근거 문장 없음){again}"]}
                 b = Briefing(**{**it.model_dump(), "given": given, "rank": rank, "rewrites": rewrites, **d.model_dump()})
                 note = " · 한국어 재요청" if retried else ""
-                return {"drafted": [b], "log": [f"③ 작성   {it.source} · 요약 {len(given)}자{note}{again}"]}
+                return {"drafted": [b], "log": [f"③ 작성   {it.source} · 선별 #{rank + 1} · 요약 {len(given)}자{note}{again}"]}
             retried = True
-        return {"drafted": [], "log": [f"③ 작성   {it.source} · 제외 (한국어 아님, 재요청 후에도)"]}
+        return {"drafted": [], "log": [f"③ 작성   {it.source} · 선별 #{rank + 1} · 제외 (한국어 아님, 재요청 후에도)"]}
 
     return report

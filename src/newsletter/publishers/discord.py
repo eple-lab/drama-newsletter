@@ -3,7 +3,7 @@
 하는 일
 1. 머리말 카드 1장(footer에 생성: provider / model, 보안 경고 n건과 내용 최대 5줄) + 기사 카드 n장을 만든다. 기사가 0건이면 "새 소식 없음" 카드 1장.
 2. 한도(제목 256, 설명 4096, 카드 10개, 전체 5800자)를 지키고, 넘으면 뒤에서부터 뺀다. allowed_mentions로 멘션을 막는다.
-3. DRY_RUN이면 내용만 출력하고 보내지 않는다. 실패는 상태 코드만 담은 PublishError로 알린다(웹훅 주소는 쓰지 않는다).
+3. DRY_RUN이면 건수 한 줄만 출력하고 보내지 않는다. 실패는 상태 코드만 담은 PublishError로 알린다(웹훅 주소는 쓰지 않는다).
 
 근거: docs/01-prd.md 5절 ⑤ · docs/04-security.md 2.2 · D-0010
 
@@ -13,10 +13,10 @@
 2026-12-18  eple  포트에 맞춰 images 인자를 받고 무시 (D-0011)
 2026-12-21  eple  머리 제목 '드라마 브리핑', publish가 skipped 인자를 받고 무시 (D-0016)
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Sequence
 from datetime import timedelta, timezone
 from typing import Any
@@ -89,13 +89,16 @@ class DiscordPublisher:
         self._post = post
         self._out = out
 
+    @property
+    def dry_run(self) -> bool:
+        return self._dry_run
+
     def publish(self, day: str, briefings: Sequence[Briefing], info: RunInfo,
                 images: Sequence[RenderedCard] = (), skipped: Sequence[str] = ()) -> bool:
         """Discord로 보낸다. 올리는 오류: PublishError(웹훅 없음, 전송 실패·상태 코드)."""
         embeds = build_embeds(day, briefings, info)
         if self._dry_run:
-            self._out(f"[dry-run] embed {len(embeds)}개 · 보내지 않음")
-            self._out(json.dumps(embeds, ensure_ascii=False, indent=2))
+            self._out(f"[dry-run] 기사 {len(briefings)}건 · 보내지 않음")   # 내용·링크는 run-report.md에서 본다(D-0011)
             return False
         if not self._url:
             raise PublishError("DISCORD_WEBHOOK_URL이 없어 보낼 수 없습니다")

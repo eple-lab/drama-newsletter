@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 작성·검수 테스트
 2026-12-21  eple  검수 노드 시그니처(max_rewrites)·로그 형식 변경, 코드 대조·뜻 대조(C-06)·다시 쓰기·건너뛰기 테스트 추가 (D-0016)
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 import pytest
 
@@ -55,7 +56,9 @@ def test_u12_failed_verdict_removed_with_reason():
     llm = FakeLLM({Verdict: [Verdict(ok=True, problems=[]), bad]})
     out = make_verify(llm, 2)({"drafted": [briefing(1), briefing(0)]})
     assert [b.rank for b in out["verified"]] == [0]  # rank 0이 먼저 통과(정렬 후 첫 호출 ok)
-    assert any("불합격" in line and "why에 없는 날짜" in line for line in out["log"])
+    assert any(line.startswith("   불합격 S · 선별 #2 · [뜻] 기타") for line in out["log"])   # 이유 문장은 로그에 없다
+    assert not any("why에 없는 날짜" in line for line in out["log"])
+    assert any("why에 없는 날짜" in d["problems"] for d in out["verify_details"])
     assert out["log"][0].startswith("④ 검수 1차   2건 → 통과 1 · 다시 쓰기 1 · 건너뜀 0")
 
 
@@ -94,7 +97,8 @@ def test_meaning_check_fail_logged_as_meaning():
     llm = FakeLLM({Verdict: Verdict(ok=False, problems=["확정처럼 단정"])})
     out = make_verify(llm, 2)({"drafted": [_good()], "round": 0})
     assert llm.count(Verdict) == 1 and out["rewrite"][0]["feedback"] == ["확정처럼 단정"]
-    assert any("[뜻]" in line and "확정처럼 단정" in line for line in out["log"])
+    assert any("[뜻]" in line and "확정처럼 단정" not in line for line in out["log"])
+    assert out["verify_details"][0]["problems"] == ["확정처럼 단정"]
 
 
 def test_c06_unconfirmed_written_as_confirmed():

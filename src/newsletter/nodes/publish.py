@@ -14,6 +14,7 @@
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 2026-12-21  eple  선별 기록(scored)을 발행 파이프라인에 넘김 (D-0015)
 2026-12-21  eple  건너뛴 기사(skipped)도 넘김 (D-0016)
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 from __future__ import annotations
 
@@ -37,7 +38,8 @@ def make_publish(output: OutputPipeline, provider: str, model: str,
         details = [f"[{ev.get('source', '')}] {ev.get('method', '')} · {ev.get('snippet', '')}" for ev in events]
         info = RunInfo(provider=provider, model=model, security_warnings=warnings, security_details=details)
         t = now().astimezone(KST)
-        res = output.deliver(t, t.strftime("%Y-%m-%d"), verified, state.get("card_news"), info, state["log"], state.get("scored", []), state.get("skipped", []))
+        res = output.deliver(t, t.strftime("%Y-%m-%d"), verified, state.get("card_news"), info, state["log"], state.get("scored", []), state.get("skipped", []),
+                             state.get("verify_details", []), events)
         count = f"{len(verified)}건" if verified else "새 소식 없음"
         log = [f"⑥ 발행   {count} · {'보냄' if res.sent else 'dry-run'}"]
         if res.saved_dir is not None:

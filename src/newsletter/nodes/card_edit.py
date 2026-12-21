@@ -7,6 +7,7 @@
 3. 그래도 어긋난 기사는 그 기사만 한 번 더 요청한다. 그래도 안 되면 LLM 없이 대체한다:
    완결된 문장만 쓰고(중간에서 자르지 않음), 해요체로 바꾸고, 왜 중요한가가 길면 비운다. 이유는 note와 로그에 남긴다.
 4. 기사가 0건이면 LLM을 부르지 않고 "오늘은 새 소식이 없어요" 표지만 만든다.
+5. 로그 둘째 줄에 "카드 번호: 선별 #1→#01, …"을 남기고 CardItem.pick에 선별 번호를 담는다(run-report용).
 
 근거: docs/01-prd.md 5절 · D-0012
 
@@ -17,6 +18,7 @@
 2026-12-21  eple  제목이 '요'로 끝나면 재요청, TOP 5 목차용 short 검사·대체 (D-0012)
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 2026-12-21  eple  라벨 전달, 보도 표현 검사, 드라마 문구, 건너뛴 기사 수 (D-0015, D-0016)
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 from __future__ import annotations
 
@@ -173,7 +175,7 @@ def _fallback_item(rank: int, b: Briefing, cfg: CardsConfig, reason: str) -> Car
         summary = REPORT_PREFIX + summary   # 보도 기사를 확정처럼 읽히지 않게
     headline = b.headline if len(b.headline) <= cfg.headline_max else short_title(b.headline, cfg.headline_max)
     return CardItem(rank=rank, headline=headline, short=short_title(headline, cfg.toc_max), summary=summary, why=why, source=b.source, at=b.at,
-                    url=b.url, note=f"대체: {reason}", labels=list(b.labels))
+                    url=b.url, note=f"대체: {reason}", labels=list(b.labels), pick=b.rank + 1)
 
 
 def make_card_edit(llm: LLMClient, cfg: CardsConfig):
@@ -253,14 +255,15 @@ def make_card_edit(llm: LLMClient, cfg: CardsConfig):
                 log_extra.append(f"   #{n:02d} 대체: {reason}")
             else:
                 items.append(CardItem(rank=n, headline=it.headline.strip(), short=it.short.strip(), summary=it.summary.strip(),
-                                      why=it.why.strip(), source=b.source, at=b.at, url=b.url, labels=list(b.labels)))
+                                      why=it.why.strip(), source=b.source, at=b.at, url=b.url, labels=list(b.labels), pick=b.rank + 1))
         if cover is None:
             cover = (cut_sentences(items[0].headline, cfg.cover_title_max) or items[0].headline,
                      FALLBACK_TAGS[: cfg.hashtags])
             log_extra.append("   표지 제목·해시태그는 대체 문구를 썼습니다")
         news = CardNews(cover_title=cover[0], cover_subtitle=subtitle(len(items)), hashtags=cover[1], items=items,
                         collected_count=collected, skipped_count=skipped)
+        mapping = ", ".join(f"{'선별 ' if i == 0 else ''}#{it.pick}→#{it.rank:02d}" for i, it in enumerate(items))   # 카드 번호는 검수 통과분만 다시 매긴다
         return {"card_news": news,
-                "log": [f"⑤ 카드 편집   {len(items)}건 · 재요청 {retries} · 대체 {fallbacks}"] + log_extra}
+                "log": [f"⑤ 카드 편집   {len(items)}건 · 재요청 {retries} · 대체 {fallbacks}", f"   카드 번호: {mapping}"] + log_extra}
 
     return card_edit

@@ -10,6 +10,7 @@
 
 이력
 2026-12-21  eple  처음 작성 — 소스 3곳 통합 테스트 (4-7)
+2026-12-21  eple  실행 로그에 제목·주소가 없는지, run-report.md 확인 (D-0011, D-0016)
 """
 import json
 import re
@@ -204,3 +205,21 @@ def test_selection_log_lines_equal_collected(run):
     assert len(logs) == 1
     lines = [json.loads(l) for l in logs[0].read_text(encoding="utf-8").splitlines() if l.strip()]
     assert len(lines) == len(result["collected"])
+
+
+def test_run_log_has_no_article_title_or_url(run):
+    """공개 저장소의 Actions 로그에는 기사 제목·인용·주소가 없다(소스·번호·사유 코드만, D-0011)."""
+    result, _, _, tmp = run
+    text = "\n".join(result["log"])
+    assert "http" not in text
+    for a in result["collected"]:
+        assert a.title not in text, f"로그에 제목: {a.title}"
+    assert any("보안 경고" in line for line in result["log"]) and any("카드 번호:" in line for line in result["log"])
+    assert any("선별 #" in line for line in result["log"])
+    report = list((tmp / "result").glob("*/run-report.md"))
+    assert len(report) == 1 and "## 보안 경고" in report[0].read_text(encoding="utf-8")
+
+
+def test_no_report_when_saving_is_off(tmp_path):
+    run_graph(tmp_path, save=False)
+    assert not list(tmp_path.glob("result/*"))

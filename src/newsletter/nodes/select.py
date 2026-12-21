@@ -15,6 +15,7 @@
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 2026-12-21  eple  비교 선별(예선·본선)을 한 건씩 점수 + 라벨 + 탈락 이유 기록으로 바꿈 (D-0015)
 2026-12-21  eple  첫 dry-run 반영: 매체 기사 확정은 제목 공식 표현 + LLM 동의, 비슷한 사건 이름도 중복 (D-0015)
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 from __future__ import annotations
 
@@ -162,9 +163,9 @@ def make_select(llm: LLMClient, criteria: str, batch: int, target: int, min_scor
                  f" · 중복 {counts['중복']} · 건수 초과 {counts['건수 초과']} · 점수 실패 {len(failures) - missing}"
                  f" · 점수 없음 {missing})"]
         lines += log_fail
-        for p in picked:
-            names = "·".join(LABEL_KO[x] for x in p.labels)
-            lines.append(f"   ✓ {p.score:.0f}점 [{names}] {p.title[:40]}")
+        for n, p in enumerate(picked, 1):   # 선별 #n = 고른 순서(기사 rank + 1). 제목은 로그에 넣지 않는다(D-0011)
+            names = "·".join(LABEL_KO[x] for x in p.labels) or "라벨 없음"
+            lines.append(f"   ✓ {p.score:.0f}점 [{names}] {p.source} · 선별 #{n}")
         return {"picked": picked, "scored": scored, "log": lines}
 
     return select

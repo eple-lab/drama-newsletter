@@ -2,13 +2,14 @@
 
 하는 일
 1. Finding과 기사 정보로 SecurityEvent(URL, KST 시각, 80자 문장, 방식, 소스)를 만든다.
-2. 파일(JSON Lines, 날짜는 KST)에 덧붙이고 경고 로그를 남긴다. 파일을 쓸 수 없어도 실행은 멈추지 않는다.
+2. 파일(JSON Lines, 날짜는 KST)에 주소·문장까지 덧붙이고, 콘솔 경고에는 소스와 방식만 남긴다. 파일을 쓸 수 없어도 실행은 멈추지 않는다.
 3. 비밀값은 다루지 않는다.
 
 근거: docs/04-security.md 2.2 · D-0006
 
 이력
 2026-12-18  eple  처음 작성 — 보안 로그
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 from __future__ import annotations
 
@@ -44,7 +45,7 @@ class AuditLog:
         if not events:
             return
         for ev in events:
-            _logger.warning("보안 경고 [%s] %s · 방식 %s", ev.source, ev.url, ev.method)
+            _logger.warning("보안 경고 %s · %s", ev.source, ev.method)   # 주소는 파일에만(공개 로그 보호)
         day = self._now().astimezone(KST).strftime("%Y%m%d")
         try:
             self._dir.mkdir(parents=True, exist_ok=True)

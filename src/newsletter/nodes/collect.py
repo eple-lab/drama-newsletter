@@ -11,6 +11,7 @@
 이력
 2026-12-18  eple  처음 작성 — 수집 노드(보안 검사 포함)
 2026-12-21  eple  기사의 kind(official/press)를 Article로 넘김 (D-0014)
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 from __future__ import annotations
 
@@ -51,7 +52,6 @@ def make_collect(sources: Sequence[Source], audit: AuditLog,
         items: list[Article] = []
         dead: list[str] = []
         events = []
-        risky: list[str] = []
         for src in sources:
             try:
                 raws = src.fetch(hours)
@@ -63,8 +63,6 @@ def make_collect(sources: Sequence[Source], audit: AuditLog,
                 findings += find_patterns(strip_tags(raw.title) + "\n" + strip_tags(raw.html))
                 if findings:
                     events += [audit.make_event(f, raw.url, raw.source) for f in findings]
-                    if raw.source not in risky:
-                        risky.append(raw.source)
                     continue
                 art = to_article(raw, now())
                 if art:
@@ -76,8 +74,10 @@ def make_collect(sources: Sequence[Source], audit: AuditLog,
         log += [f"   응답 없음 [{name}]" for name in dead]
         if sources and len(dead) == len(sources):
             log.append("   전체 소스 실패 — 0건으로 진행합니다")
-        if events:
-            log.append(f"   보안 경고 {len(events)}건 · 제외한 소스 {risky}")
+        counts: dict[tuple[str, str], int] = {}
+        for e in events:
+            counts[(e.source, e.method)] = counts.get((e.source, e.method), 0) + 1
+        log += [f"   보안 경고 {s} · {m} {k}건" for (s, m), k in counts.items()]   # 주소·문장은 로컬 파일에만
         return {"collected": items, "log": log, "security_events": [e.model_dump() for e in events]}
 
     return collect

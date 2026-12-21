@@ -15,11 +15,13 @@
 2026-12-21  eple  RawArticle·Article에 kind 추가 (D-0014)
 2026-12-21  eple  Pick·Shortlist 삭제, Article에 labels·score, ScoreItem·ScoreSheet·Scored·LABELS 추가 (D-0015)
 2026-12-21  eple  Draft에 evidence·facts, Briefing에 evidence·facts·rewrites 추가, why 설명을 드라마로 (D-0016)
+2026-12-21  eple  실행 로그에 제목·인용·주소 대신 소스·번호·사유 코드, run-report.md (D-0011, D-0016)
 """
 from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -105,11 +107,16 @@ class Briefing(Article):
     rewrites: int = 0  # 다시 쓰기 회차 (D-0016)
 
 
+VERDICT_KINDS = ("미확정 단정", "과장", "근거 없는 사실", "표기 변경", "기타")
+
+
 class Verdict(BaseModel):
     """검수 결과."""
 
     ok: bool = Field(description="브리핑이 받은 요약에 근거하면 true")
     problems: list[str] = Field(description="받은 요약에 근거가 없는 부분. 없으면 빈 목록")
+    kinds: list[Literal["미확정 단정", "과장", "근거 없는 사실", "표기 변경", "기타"]] = Field(
+        default_factory=list, description="불합격이면 problems마다 해당하는 분류를 고른다. 합격이면 빈 목록")
 
 
 class Finding(BaseModel):
@@ -169,6 +176,7 @@ class CardItem(BaseModel):
     url: str
     note: str = ""   # 대체 문구를 썼다면 그 이유 (card-news.md·로그에 남긴다)
     labels: list[str] = Field(default_factory=list)  # 브리핑의 라벨(확정·수치·보도), 카드 칩으로 그린다 (D-0015)
+    pick: int = 0   # 선별 번호(선별 #n). 0이면 모름. run-report에서 카드와 선별을 잇는다
 
 
 class CardNews(BaseModel):
