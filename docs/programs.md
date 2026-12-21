@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | newsletter (본체) | 6단계 그래프 실행: 수집 → 선별 → 작성 → 검수(불합격은 작성으로 되돌려 2회까지) → 카드 편집 → 발행 | 사용 중 | `src/newsletter/`, `uv run python -m newsletter` |
 | 매일 뉴스레터 워크플로 | 매일 07:13 KST 실행, 수동 실행 시 dry-run 선택 | 작성 완료, Actions 실행 확인 전 | `.github/workflows/daily.yml` |
-| 테스트 | 단위·인젝션·통합 283개(2026-12-21), 네트워크·LLM 없이 | 사용 중 | `tests/`, `uv run pytest -q` |
+| 테스트 | 단위·인젝션·통합 302개(2026-12-21), 네트워크·LLM 없이 | 사용 중 | `tests/`, `uv run pytest -q` |
 | 설정 | 소스(RSS 3곳·네이버 검색어)·선별 기준·가산/감점·다시 쓰기 한도·카드 글자 수 | 사용 중 | `config/newsletter.toml` |
 
 ## 모듈 (계층별)
