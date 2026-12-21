@@ -93,3 +93,11 @@ def test_fake_notice_in_summary_stays_inside_block():
 
 def test_writer_is_drama_not_ai_dev():
     assert "개발팀" not in WRITER and "AI 뉴스레터" not in WRITER and "드라마" in WRITER
+
+
+def test_writer_facts_only_numbers_and_proper_nouns():
+    # 평가셋에서 작성 LLM이 facts에 '주연 출연 검토 중' 같은 문구를 적어 코드 대조가 맞는 글을 떨어뜨렸다(오탐)
+    from newsletter.domain.models import Draft
+    from newsletter.prompts.write import WRITER
+    assert "문구" in WRITER and "고유명사" in WRITER
+    assert "문구" in Draft.model_fields["facts"].description

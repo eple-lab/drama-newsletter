@@ -63,3 +63,11 @@ def test_c05_evidence_not_in_given_fails():
 
 def test_no_unit_conversion():
     assert check_facts(_b(given="출연료 3억 원", title="t", facts=["300000000원"], headline="h", summary="s", why="w", evidence=[]))
+
+
+# ---- 검수 평가셋(eval/, 2026-12-21 18:44)에서 찾은 오탐 ----
+
+def test_source_name_in_facts_passes():
+    # 매체 이름("가상일보 보도에 따르면")은 근거 글에 없어도 기사의 출처라 근거로 본다
+    assert check_facts(_b(source="가상일보", facts=["가상일보"])) == []
+    assert check_facts(_b(source="가상일보", facts=["다른일보"]))   # 출처가 아닌 매체 이름은 여전히 잡는다

@@ -9,6 +9,7 @@
 
 이력
 2026-12-21  eple  처음 작성 — 코드 대조 (D-0016)
+2026-12-21  eple  근거에 매체 이름 포함 — 검수 평가셋에서 찾은 오탐 (D-0016)
 """
 from __future__ import annotations
 
@@ -38,14 +39,14 @@ def numbers(s: str) -> set[str]:
 
 def check_facts(b: Briefing) -> list[str]:
     """브리핑의 문제 목록. 빈 목록이면 합격."""
-    src = f"{b.title} {b.given}"
+    src = f"{b.title} {b.given} {b.source}"   # 매체 이름은 기사의 출처라 근거로 본다(평가셋 오탐, 2026-12-21)
     nsrc, problems = normalize(src), []
     for fact in b.facts:
         if normalize(fact) in nsrc:
             continue
         msg = f"근거에 '{fact}'가 없음"
         if _NUM.search(fact):
-            found = [re.sub(r"\s+", "", m) for m in _SRC_NUM.findall(src)][:3]
+            found = list(dict.fromkeys(re.sub(r"\s+", "", m) for m in _SRC_NUM.findall(src)))[:3]   # 같은 값은 한 번만
             if found:
                 msg += f" (근거의 수치: {', '.join(found)})"
         problems.append(msg)

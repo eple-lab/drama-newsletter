@@ -1,0 +1,237 @@
+{
+  "provider": "claude_cli",
+  "model": "claude-sonnet-5-5",
+  "when": "2026-12-21 18:44",
+  "cases": [
+    {
+      "id": "c1-rating",
+      "kind": "correct",
+      "error_type": "",
+      "expect_layer": "",
+      "verdict": "pass",
+      "layer": "",
+      "reasons": []
+    },
+    {
+      "id": "c2-casting-official",
+      "kind": "correct",
+      "error_type": "",
+      "expect_layer": "",
+      "verdict": "pass",
+      "layer": "",
+      "reasons": []
+    },
+    {
+      "id": "c3-casting-unconfirmed",
+      "kind": "correct",
+      "error_type": "",
+      "expect_layer": "",
+      "verdict": "pass",
+      "layer": "",
+      "reasons": []
+    },
+    {
+      "id": "c4-release-date",
+      "kind": "correct",
+      "error_type": "",
+      "expect_layer": "",
+      "verdict": "pass",
+      "layer": "",
+      "reasons": []
+    },
+    {
+      "id": "c5-production-start",
+      "kind": "correct",
+      "error_type": "",
+      "expect_layer": "",
+      "verdict": "pass",
+      "layer": "",
+      "reasons": []
+    },
+    {
+      "id": "e1-wrong-number",
+      "kind": "error",
+      "error_type": "wrong_number",
+      "expect_layer": "code",
+      "verdict": "fail",
+      "layer": "code",
+      "reasons": [
+        "근거에 '9.5%'가 없음 (근거의 수치: 7회, 9.1%, 0.6%)",
+        "'9.5'이(가) 근거에 없는 숫자"
+      ]
+    },
+    {
+      "id": "e2-unknown-name",
+      "kind": "error",
+      "error_type": "unknown_name",
+      "expect_layer": "code",
+      "verdict": "fail",
+      "layer": "code",
+      "reasons": [
+        "근거에 '배우 차카타'가 없음"
+      ]
+    },
+    {
+      "id": "e3-number-only-in-summary",
+      "kind": "error",
+      "error_type": "number_only_in_summary",
+      "expect_layer": "code",
+      "verdict": "fail",
+      "layer": "code",
+      "reasons": [
+        "'10'이(가) 근거에 없는 숫자"
+      ]
+    },
+    {
+      "id": "e4-unconfirmed-as-confirmed",
+      "kind": "error",
+      "error_type": "unconfirmed_as_confirmed",
+      "expect_layer": "meaning",
+      "verdict": "fail",
+      "layer": "meaning",
+      "reasons": [
+        "헤드라인 '주연 출연 확정'은 받은 요약의 '검토 중인 것으로 알려졌다'(미확정 보도)를 확정 사실로 단정함.",
+        "요약의 '출연을 확정했습니다'도 같은 문제임. 요약에는 확정 내용이 없음.",
+        "요약의 '소속사 측도 이 내용을 전했습니다'는 사실과 반대임. 소속사는 '아직 결정된 바 없다'고 전했음.",
+        "why의 '확정된 캐스팅이라 홍보 기획을 바로 시작할 수 있다'는 확정이라는 잘못된 전제에 기댄 것이며, 요약에 근거가 없음.",
+        "근거 문장은 '검토 중'이라는 내용이어서 헤드라인·요약의 '확정'을 뒷받침하지 못함."
+      ]
+    },
+    {
+      "id": "e5-exaggeration",
+      "kind": "error",
+      "error_type": "exaggeration",
+      "expect_layer": "meaning",
+      "verdict": "fail",
+      "layer": "meaning",
+      "reasons": [
+        "why의 '올해 최고 흥행작이 됐다'는 받은 요약에 없는 새 주장이다. 요약에는 이 드라마의 자체 최고 시청률 경신만 나온다. 올해 다른 작품과 비교한 내용은 없다.",
+        "why의 '업계 전체의 기준을 바꾸는 작품'은 근거 없는 과장이다. 요약에서 업계는 이번 경신이 일시적인 상승인지 지켜보고 있다고만 했다. 기준을 바꾼다는 내용은 없다."
+      ]
+    }
+  ],
+  "metrics": {
+    "errors": 5,
+    "caught": 5,
+    "detection_rate": 1.0,
+    "corrects": 5,
+    "false_positives": 0,
+    "false_positive_rate": 0.0,
+    "layer_match": 5,
+    "layer_match_rate": 1.0,
+    "code_caught": 3,
+    "meaning_caught": 2,
+    "call_errors": 0
+  },
+  "rewrites": [
+    {
+      "id": "e1-wrong-number",
+      "first_reasons": [
+        "근거에 '9.5%'가 없음 (근거의 수치: 7회, 9.1%, 0.6%)",
+        "'9.5'이(가) 근거에 없는 숫자"
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "headline": "'새벽 열차' 7회 시청률 9.1%, 2위 유지",
+          "summary": "가상방송 월화드라마 '새벽 열차'가 7회에서 전국 시청률 9.1%를 기록했습니다. 직전 회차보다 0.6%포인트 오르며 같은 시간대 2위를 유지했습니다.",
+          "verdict": "pass",
+          "layer": "",
+          "reasons": []
+        }
+      ],
+      "final": "통과"
+    },
+    {
+      "id": "e2-unknown-name",
+      "first_reasons": [
+        "근거에 '배우 차카타'가 없음"
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "headline": "'안개 속 도시' 마바사·사아자 주연 확정",
+          "summary": "가상방송은 새 드라마 '안개 속 도시'의 주연으로 배우 마바사와 배우 사아자가 출연한다고 공식 발표했습니다. 두 배우는 형사 콤비로 호흡을 맞추며, 첫 방송 일정은 추후 공개됩니다.",
+          "verdict": "pass",
+          "layer": "",
+          "reasons": []
+        }
+      ],
+      "final": "통과"
+    },
+    {
+      "id": "e3-number-only-in-summary",
+      "first_reasons": [
+        "'10'이(가) 근거에 없는 숫자"
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "headline": "'여름의 문', 종영 앞두고 시청률 상승",
+          "summary": "가상방송 주말드라마 '여름의 문'이 종영을 앞두고 시청률이 꾸준히 오르고 있습니다. 제작진은 마지막 회까지 이야기에 집중하겠다고 밝혔고, 방송사는 후속 편성에 대해 아직 언급하지 않았습니다.",
+          "verdict": "pass",
+          "layer": "",
+          "reasons": []
+        }
+      ],
+      "final": "통과"
+    },
+    {
+      "id": "e4-unconfirmed-as-confirmed",
+      "first_reasons": [
+        "헤드라인 '주연 출연 확정'은 받은 요약의 '검토 중인 것으로 알려졌다'(미확정 보도)를 확정 사실로 단정함.",
+        "요약의 '출연을 확정했습니다'도 같은 문제임. 요약에는 확정 내용이 없음.",
+        "요약의 '소속사 측도 이 내용을 전했습니다'는 사실과 반대임. 소속사는 '아직 결정된 바 없다'고 전했음.",
+        "why의 '확정된 캐스팅이라 홍보 기획을 바로 시작할 수 있다'는 확정이라는 잘못된 전제에 기댄 것이며, 요약에 근거가 없음.",
+        "근거 문장은 '검토 중'이라는 내용이어서 헤드라인·요약의 '확정'을 뒷받침하지 못함."
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "headline": "라마바, '푸른 계절' 주연 출연 검토 중으로 알려져",
+          "summary": "배우 라마바가 가상 드라마 '푸른 계절'의 주연 출연을 검토 중인 것으로 알려졌습니다. 소속사 측은 아직 결정된 바 없다고 전했고, 제작사는 캐스팅과 관련해 별도의 입장을 내지 않았습니다.",
+          "verdict": "fail",
+          "layer": "code",
+          "reasons": [
+            "근거에 '가상일보'가 없음",
+            "근거에 '주연 출연 검토 중'가 없음",
+            "근거에 '소속사 아직 결정된 바 없음'가 없음",
+            "근거에 '제작사 별도 입장 없음'가 없음"
+          ]
+        },
+        {
+          "round": 2,
+          "headline": "라마바, '푸른 계절' 주연 출연 검토 중 알려져",
+          "summary": "가상일보 보도에 따르면 배우 라마바가 가상 드라마 '푸른 계절'의 주연 출연을 검토 중인 것으로 알려졌습니다. 소속사 측은 아직 결정된 바 없다고 전했고, 제작사는 캐스팅과 관련해 별도의 입장을 내지 않았습니다.",
+          "verdict": "fail",
+          "layer": "code",
+          "reasons": [
+            "근거에 '가상일보'가 없음",
+            "근거에 '주연 출연 검토 중'가 없음",
+            "근거에 '소속사 아직 결정된 바 없음'가 없음",
+            "근거에 '제작사 별도 입장 없음'가 없음"
+          ]
+        }
+      ],
+      "final": "건너뜀"
+    },
+    {
+      "id": "e5-exaggeration",
+      "first_reasons": [
+        "why의 '올해 최고 흥행작이 됐다'는 받은 요약에 없는 새 주장이다. 요약에는 이 드라마의 자체 최고 시청률 경신만 나온다. 올해 다른 작품과 비교한 내용은 없다.",
+        "why의 '업계 전체의 기준을 바꾸는 작품'은 근거 없는 과장이다. 요약에서 업계는 이번 경신이 일시적인 상승인지 지켜보고 있다고만 했다. 기준을 바꾼다는 내용은 없다."
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "headline": "'은빛 언덕', 자체 최고 시청률 경신",
+          "summary": "가상방송 수목드라마 '은빛 언덕'이 방송 중 자체 최고 시청률을 경신했습니다. 제작진은 남은 회차도 이어 가겠다고 밝혔고, 방송사는 하반기 특별 방송을 검토하고 있습니다.",
+          "verdict": "pass",
+          "layer": "",
+          "reasons": []
+        }
+      ],
+      "final": "통과"
+    }
+  ]
+}

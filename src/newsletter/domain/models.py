@@ -90,7 +90,7 @@ class Draft(BaseModel):
     summary: str = Field(description="받은 요약의 내용을 한국어 한두 문장으로. ~합니다체, 과장 없이 건조하게")
     why: str = Field(description="드라마 기획자·마케터·시청자에게 어떤 의미인지 한국어 한 문장")
     evidence: list[str] = Field(description="요약과 의미에 쓴 내용의 근거가 되는 문장. 받은 요약에서 글자 그대로 옮긴 문장 1~3개")
-    facts: list[str] = Field(description="헤드라인·요약·의미에 쓴 수치(시청률·순위·날짜·회차), 작품명, 인물명, 방송사·OTT 이름을 하나씩. 받은 요약과 같은 표기로")
+    facts: list[str] = Field(description="헤드라인·요약·의미에 쓴 수치(시청률·순위·날짜·회차)와 고유명사(작품명, 인물명, 방송사·OTT 이름)만 하나씩. 받은 요약과 같은 표기로. 문구나 문장은 넣지 않는다")
 
 
 class Briefing(Article):
