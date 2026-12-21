@@ -42,4 +42,13 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          SAVE_RESULTS: "1"   # result/에 카드·contents.md·selection-log를 남겨 아래에서 아티팩트로 올린다
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && (inputs.dry_run && '1' || '0') || '0' }}
+      - name: 결과 파일 올리기 (Actions 실행 화면의 Artifacts에서 내려받기)
+        if: always()   # 발행이 실패해도 그때까지 남은 결과는 올린다
+        uses: actions/upload-artifact@v7
+        with:
+          name: result-${{ github.run_id }}
+          path: result/
+          if-no-files-found: warn
+          retention-days: 14

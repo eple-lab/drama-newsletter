@@ -16,6 +16,7 @@
 2026-12-21  eple  드라마 전환: rss kind, [select] min_score·rules, [verify] max_rewrites 추가, [hf_papers] 삭제 (D-0014~0016)
 2026-12-21  eple  [naver] 설정(queries, display) 추가 (D-0014)
 2026-12-21  eple  [select] pass 삭제 — 점수 선별로 예선이 없어짐 (D-0015)
+2026-12-21  eple  Actions도 SAVE_RESULTS=1이면 결과 저장(아티팩트로 내려받기) (D-0011 보완)
 """
 from __future__ import annotations
 
@@ -202,8 +203,11 @@ def load_settings(env: Mapping[str, str] | None = None, config_path: Path | None
     style = (e.get("PUBLISH_STYLE") or "").strip().lower() or "cards"
     if style not in PUBLISH_STYLES:
         raise ConfigError("PUBLISH_STYLE은 cards 또는 embed 중 하나여야 합니다")
-    # 결과 저장은 로컬에서만: SAVE_RESULTS=0이거나 GitHub Actions면 저장하지 않는다 (D-0011)
-    save = e.get("SAVE_RESULTS") != "0" and e.get("GITHUB_ACTIONS") != "true"
+    # Actions는 워크플로가 SAVE_RESULTS=1을 줄 때만 저장하고, 결과는 아티팩트로 올린다(저장소에는 커밋하지 않음, 2026-12-21)
+    if e.get("GITHUB_ACTIONS") == "true":
+        save = e.get("SAVE_RESULTS") == "1"
+    else:
+        save = e.get("SAVE_RESULTS") != "0"
     return Settings(
         provider=provider,
         model_override=model,

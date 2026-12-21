@@ -63,6 +63,16 @@ def test_save_flags():
     assert load_settings({"SAVE_RESULTS": "0"}).save_results is False
     assert load_settings({"GITHUB_ACTIONS": "true"}).save_results is False
     assert load_settings({"SAVE_RESULTS": "1"}).save_results is True
+    # Actions: 기본은 저장 안 함, 워크플로가 SAVE_RESULTS=1을 주면 저장해 아티팩트로 올린다 (2026-12-21 eple 요청)
+    assert load_settings({"GITHUB_ACTIONS": "true", "SAVE_RESULTS": "1"}).save_results is True
+    assert load_settings({"GITHUB_ACTIONS": "true", "SAVE_RESULTS": "0"}).save_results is False
+
+
+def test_workflow_saves_and_uploads_results():
+    from pathlib import Path
+    wf = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "daily.yml").read_text(encoding="utf-8")
+    assert 'SAVE_RESULTS: "1"' in wf
+    assert "actions/upload-artifact@" in wf and "path: result/" in wf and "retention-days:" in wf
 
 
 def test_selection_log_jsonl(tmp_path):
