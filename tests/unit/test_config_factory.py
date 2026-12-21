@@ -36,7 +36,8 @@ def test_real_send_requires_webhook():
 def test_toml_loaded():
     cfg = load_settings({"LLM_PROVIDER": "anthropic"}).newsletter
     assert (cfg.target, cfg.min_score, cfg.min_summary, cfg.hours, cfg.max_rewrites) == (5, 5, 60, 24, 2)
-    assert [(r.name, r.kind) for r in cfg.rss] == [("넷플릭스 코리아 뉴스룸", "official"), ("마이데일리 연예", "press")]
+    assert [(r.name, r.kind) for r in cfg.rss] == [("넷플릭스 코리아 뉴스룸", "official"), ("마이데일리 연예", "press"),
+                                                     ("SBS 연예뉴스 방송", "press")]
     assert "드라마" in cfg.criteria and "국내 개발팀" not in cfg.criteria
     assert not hasattr(cfg, "hf_limit")
 

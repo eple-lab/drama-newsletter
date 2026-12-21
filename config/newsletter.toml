@@ -54,3 +54,9 @@ kind = "official"
 name = "마이데일리 연예"
 url = "https://mydaily.co.kr/ent_rss.xml"
 kind = "press"
+
+# SBS 방송국 보도국의 연예뉴스 방송 섹션. robots.txt 전체 허용(2026-12-21 확인). SBS 프로그램 기사가 많다
+[[rss]]
+name = "SBS 연예뉴스 방송"
+url = "https://ent.sbs.co.kr/news/xml/RSSFeed.do?code_category=SS01"
+kind = "press"
