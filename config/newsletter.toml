@@ -8,14 +8,29 @@ min_summary = 60      # 받은 요약이 이보다 짧으면 브리핑을 쓰지
 user_agent = "Mozilla/5.0 (compatible; drama-newsletter/0.1; +https://github.com/eple-lab/drama-newsletter)"
 timeout_seconds = 20
 
-[select]
-batch = 40            # 예선에서 한 번에 비교할 기사 수
-pass = 8              # 예선 묶음마다 통과시킬 기사 수
-target = 5            # 최종으로 고를 기사 수
-criteria = """독자는 AI를 실제 제품에 붙이는 국내 개발팀입니다.
-- 이번 주 일하는 방식이 바뀔 만한가
-- 지금 쓰는 도구와 API의 가격, 한도, 정책이 실제로 변했나
-버릴 것: 발표 예정이나 로드맵만 있는 소식, 업무 협약, 투자 유치, 수상 같은 홍보성 소식"""
+[select]              # 한 건씩 점수 + 라벨 (D-0015). 점수 값은 [가정], 첫 실행 뒤 조정
+batch = 20            # LLM 한 번에 점수를 매길 기사 수
+pass = 8              # (예선 코드용, 4-3에서 점수 선별로 바꾸면 지운다)
+target = 5            # 최대로 고를 기사 수 (3~5건)
+min_score = 5         # 이 점수 미만은 탈락. 넘는 기사가 적으면 넘는 만큼만 보낸다
+criteria = """독자는 드라마 업계와 트렌드를 챙기는 기획자·마케터·헤비 시청자입니다.
+이 소식으로 화제작을 먼저 알아보고, 편성·제작 리스크를 판단합니다.
+- 캐스팅이 확정되거나 바뀌었나
+- 편성·방영일·공개일, 제작 착수·중단 같은 제작 변동이 있나
+- 시청률·OTT 순위가 숫자로 움직였나
+버릴 것: 배우 사생활, 열애·결혼·사건사고, 논란성 기사, 예능·음악·영화만 다루는 소식, 단순 화보·인터뷰"""
+
+[select.rules]        # 코드가 먼저 붙이는 라벨과 가산·감점 (LLM이 확인)
+official_bonus = 3        # 공식 확정: 소스 kind = official, 또는 제목에 아래 표현
+figure_bonus = 2          # 수치 변동: 근거에 시청률·순위 숫자
+unconfirmed_penalty = -3  # 미확정 보도: 제목에 아래 표현
+official_phrases = ["확정", "편성", "공식 발표", "공식입장"]
+# 한 글자 '설'은 '설명'·'설정'에도 걸려서, '…설' 형태로 적는다
+unconfirmed_phrases = ["단독", "검토 중", "긍정 검토", "물망", "출연설", "하차설", "합류설", "캐스팅설"]
+figure_words = ["시청률", "순위", "화제성", "1위"]
+
+[verify]              # 수치·이름 대조 + 뜻 대조 (D-0016)
+max_rewrites = 2      # 불합격 기사를 다시 쓰는 최대 횟수. 넘으면 건너뛴다 (0~3)
 
 [cards]               # 카드뉴스 글자 수 규칙 (카드 편집 노드가 지킨다. contents.md 본문은 줄이지 않는다)
 headline_max = 32     # 카드 헤드라인 (2줄 x 16자). 명사형으로 끝낸다(해요체 아님)
@@ -25,26 +40,13 @@ why_max = 40
 cover_title_max = 30  # 표지 제목 (3줄 x 10자)
 hashtags = 3
 
+# 소스 (D-0014). kind: official(방송사·OTT 공식) / press(매체)
 [[rss]]
-name = "OpenAI"
-url = "https://openai.com/blog/rss.xml"
+name = "넷플릭스 코리아 뉴스룸"
+url = "https://about.netflix.com/ko/feed.xml"
+kind = "official"
 
 [[rss]]
-name = "Google AI"
-url = "https://blog.google/technology/ai/rss/"
-
-[[rss]]
-name = "TechCrunch"
-url = "https://techcrunch.com/category/artificial-intelligence/feed/"
-
-[[rss]]
-name = "The Verge"
-url = "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
-
-[[rss]]
-name = "AI타임스"
-url = "https://www.aitimes.com/rss/allArticle.xml"
-
-[hf_papers]
-limit = 50
-min_upvotes = 10
+name = "마이데일리 연예"
+url = "https://mydaily.co.kr/ent_rss.xml"
+kind = "press"

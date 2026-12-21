@@ -34,9 +34,59 @@ def test_real_send_requires_webhook():
 
 def test_toml_loaded():
     cfg = load_settings({"LLM_PROVIDER": "anthropic"}).newsletter
-    assert (cfg.batch, cfg.pass_n, cfg.target, cfg.min_summary, cfg.hours, cfg.hf_min_upvotes) == (40, 8, 5, 60, 24, 10)
-    assert [r.name for r in cfg.rss] == ["OpenAI", "Google AI", "TechCrunch", "The Verge", "AI타임스"]
-    assert "국내 개발팀" in cfg.criteria
+    assert (cfg.target, cfg.min_score, cfg.min_summary, cfg.hours, cfg.max_rewrites) == (5, 5, 60, 24, 2)
+    assert [(r.name, r.kind) for r in cfg.rss] == [("넷플릭스 코리아 뉴스룸", "official"), ("마이데일리 연예", "press")]
+    assert "드라마" in cfg.criteria and "국내 개발팀" not in cfg.criteria
+    assert not hasattr(cfg, "hf_limit")
+
+
+def test_select_rules_loaded():
+    # D-0015: 공식 확정 +3, 수치 +2, 미확정 보도 −3 [가정 값]
+    r = load_settings({}).newsletter.rules
+    assert (r.official_bonus, r.figure_bonus, r.unconfirmed_penalty) == (3, 2, -3)
+    assert "단독" in r.unconfirmed_phrases and "물망" in r.unconfirmed_phrases
+    assert "확정" in r.official_phrases
+    assert "시청률" in r.figure_words
+    # 한 글자 '설'은 '설명'·'설정'에도 걸려서 넣지 않는다(…설 형태로 넣음)
+    assert all(len(p) >= 2 for p in r.unconfirmed_phrases + r.official_phrases)
+
+
+# ---- 일부러 틀린 설정: 시작할 때 바로 실패해야 한다 ----
+
+def _write_bad(tmp_path, old, new):
+    from newsletter.config.settings import DEFAULT_CONFIG_PATH
+    text = DEFAULT_CONFIG_PATH.read_text(encoding="utf-8")
+    assert old in text, f"기본 설정에 '{old}'가 없음 — 테스트 전제 확인"
+    p = tmp_path / "bad.toml"
+    p.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return p
+
+
+@pytest.mark.parametrize("old,new,hint", [
+    ('kind = "official"', 'kind = "ranking"', "kind"),        # 지금 지원하지 않는 소스 종류
+    ('kind = "official"', '', "kind"),                         # kind 빠짐
+    ("max_rewrites = 2", "max_rewrites = -1", "max_rewrites"),  # 음수
+    ("max_rewrites = 2", "max_rewrites = 9", "max_rewrites"),   # 너무 큼(고리가 길어짐)
+    ("target = 5", "target = 0", "target"),
+    ("unconfirmed_penalty = -3", "unconfirmed_penalty = 3", "unconfirmed_penalty"),  # 감점이 가산으로
+    ("max_rewrites = 2", 'max_rewrites = "두 번"', None),       # 형식 틀림
+])
+def test_bad_config_fails_at_start(tmp_path, old, new, hint):
+    from newsletter.config.settings import load_newsletter_config
+    with pytest.raises(ConfigError) as ei:
+        load_newsletter_config(_write_bad(tmp_path, old, new))
+    if hint:
+        assert hint in str(ei.value)
+
+
+def test_no_rss_source_fails(tmp_path):
+    from newsletter.config.settings import load_newsletter_config
+    from newsletter.config.settings import DEFAULT_CONFIG_PATH
+    p = tmp_path / "empty.toml"  # [[rss]]를 모두 다른 이름으로 바꿔 소스가 0곳인 설정
+    p.write_text(DEFAULT_CONFIG_PATH.read_text(encoding="utf-8").replace("[[rss]]", "[[rss_off]]"), encoding="utf-8")
+    with pytest.raises(ConfigError) as ei:
+        load_newsletter_config(p)
+    assert "rss" in str(ei.value)
 
 
 def test_missing_provider_defaults_to_claude_cli():

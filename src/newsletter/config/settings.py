@@ -5,7 +5,7 @@
 2. DRY_RUN은 정확히 "0"일 때만 실제 발행으로 본다. 비밀값은 읽기만 하고 출력하지 않는다.
 3. .env 읽기(python-dotenv)는 하지 않는다. 진입점이 한다.
 
-근거: docs/02-enterprise-architecture.md 2.2 · D-0005, D-0010
+근거: docs/02-enterprise-architecture.md 2.2 · D-0005, D-0010, D-0014~0016
 
 이력
 2026-12-18  eple  처음 작성 — settings 로더
@@ -13,6 +13,7 @@
 2026-12-18  eple  [cards] 길이 규칙과 PUBLISH_STYLE·SAVE_RESULTS 설정 추가 (D-0011)
 2026-12-21  eple  [cards] toc_max(TOP 5 목차 제목 글자 수) 추가 (D-0012)
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
+2026-12-21  eple  드라마 전환: rss kind, [select] min_score·rules, [verify] max_rewrites 추가, [hf_papers] 삭제 (D-0014~0016)
 """
 from __future__ import annotations
 
@@ -33,6 +34,23 @@ class ConfigError(Exception):
 class RssConfig:
     name: str
     url: str
+    kind: str  # official(방송사·OTT 공식) / press(매체). 라벨 붙이기에 쓴다 (D-0015)
+
+
+SOURCE_KINDS = ("official", "press")
+MAX_REWRITES_LIMIT = 3  # 다시 쓰기 고리가 길어지지 않게 (D-0016)
+
+
+@dataclass(frozen=True)
+class SelectRules:
+    """선별의 코드 규칙(config/newsletter.toml [select.rules]). 값은 [가정] (D-0015)."""
+
+    official_bonus: int
+    figure_bonus: int
+    unconfirmed_penalty: int
+    official_phrases: tuple[str, ...]
+    unconfirmed_phrases: tuple[str, ...]
+    figure_words: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -56,10 +74,11 @@ class NewsletterConfig:
     batch: int
     pass_n: int
     target: int
+    min_score: float
     criteria: str
+    rules: SelectRules
+    max_rewrites: int
     rss: tuple[RssConfig, ...]
-    hf_limit: int
-    hf_min_upvotes: int
     cards: CardsConfig
 
 
@@ -83,9 +102,8 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
     try:
         with open(target, "rb") as f:
             raw = tomllib.load(f)
-        run, http, sel, hf = raw["run"], raw["http"], raw["select"], raw["hf_papers"]
-        cd = raw["cards"]
-        return NewsletterConfig(
+        run, http, sel, cd = raw["run"], raw["http"], raw["select"], raw["cards"]
+        cfg = NewsletterConfig(
             hours=int(run["hours"]),
             min_summary=int(run["min_summary"]),
             user_agent=str(http["user_agent"]),
@@ -93,10 +111,11 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
             batch=int(sel["batch"]),
             pass_n=int(sel["pass"]),
             target=int(sel["target"]),
+            min_score=float(sel["min_score"]),
             criteria=str(sel["criteria"]),
-            rss=tuple(RssConfig(str(r["name"]), str(r["url"])) for r in raw.get("rss", [])),
-            hf_limit=int(hf["limit"]),
-            hf_min_upvotes=int(hf["min_upvotes"]),
+            rules=_rules(sel["rules"]),
+            max_rewrites=int(raw["verify"]["max_rewrites"]),
+            rss=tuple(RssConfig(str(r["name"]), str(r["url"]), str(r["kind"])) for r in raw.get("rss", [])),
             cards=CardsConfig(
                 headline_max=int(cd["headline_max"]),
                 toc_max=int(cd.get("toc_max", 18)),
@@ -106,8 +125,46 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
                 hashtags=int(cd["hashtags"]),
             ),
         )
-    except (OSError, KeyError, ValueError, tomllib.TOMLDecodeError) as e:
+    except KeyError as e:  # 빠진 칸 이름은 비밀이 아니라 알려 준다
+        raise ConfigError(f"newsletter.toml에 '{e.args[0]}' 칸이 없습니다") from None
+    except (OSError, ValueError, TypeError, tomllib.TOMLDecodeError) as e:
         raise ConfigError(f"newsletter.toml을 읽을 수 없습니다 ({type(e).__name__})") from None
+    _check(cfg)
+    return cfg
+
+
+def _phrases(raw: object) -> tuple[str, ...]:
+    if not isinstance(raw, list) or not all(isinstance(p, str) and p.strip() for p in raw):
+        raise ValueError("표현 목록은 빈 칸 없는 문자열 목록이어야 합니다")
+    return tuple(p.strip() for p in raw)
+
+
+def _rules(r: Mapping) -> SelectRules:
+    return SelectRules(
+        official_bonus=int(r["official_bonus"]),
+        figure_bonus=int(r["figure_bonus"]),
+        unconfirmed_penalty=int(r["unconfirmed_penalty"]),
+        official_phrases=_phrases(r["official_phrases"]),
+        unconfirmed_phrases=_phrases(r["unconfirmed_phrases"]),
+        figure_words=_phrases(r["figure_words"]),
+    )
+
+
+def _check(cfg: NewsletterConfig) -> None:
+    """값의 범위를 본다. 메시지에는 설정 이름만 쓴다."""
+    if not cfg.rss:
+        raise ConfigError("newsletter.toml에 [[rss]] 소스가 하나도 없습니다")
+    if any(r.kind not in SOURCE_KINDS for r in cfg.rss):
+        raise ConfigError(f"[[rss]] kind는 {' / '.join(SOURCE_KINDS)} 중 하나여야 합니다")
+    if cfg.target < 1:
+        raise ConfigError("[select] target은 1 이상이어야 합니다")
+    if not 0 <= cfg.max_rewrites <= MAX_REWRITES_LIMIT:
+        raise ConfigError(f"[verify] max_rewrites는 0~{MAX_REWRITES_LIMIT}이어야 합니다")
+    r = cfg.rules
+    if r.official_bonus < 0 or r.figure_bonus < 0:
+        raise ConfigError("[select.rules] official_bonus·figure_bonus는 0 이상이어야 합니다")
+    if r.unconfirmed_penalty > 0:
+        raise ConfigError("[select.rules] unconfirmed_penalty는 0 이하(감점)여야 합니다")
 
 
 def load_settings(env: Mapping[str, str] | None = None, config_path: Path | None = None) -> Settings:

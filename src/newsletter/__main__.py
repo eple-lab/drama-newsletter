@@ -34,7 +34,6 @@ from newsletter.publishers.discord import DiscordPublisher
 from newsletter.publishers.discord_cards import DiscordCardsPublisher
 from newsletter.security.audit_log import AuditLog
 from newsletter.sources.base import make_http_get
-from newsletter.sources.hf_papers import HfPapersSource
 from newsletter.sources.rss import RssSource
 from newsletter.storage.result_store import ResultStore
 
@@ -62,7 +61,6 @@ def main(argv: list[str] | None = None) -> int:
         cfg = settings.newsletter
         get = make_http_get(cfg.user_agent, cfg.timeout_seconds)
         sources = [RssSource(r.name, r.url, get) for r in cfg.rss]
-        sources.append(HfPapersSource(get, cfg.hf_limit, cfg.hf_min_upvotes))
         needs_chrome = settings.publish_style == "cards" or settings.save_results
         renderer = ChromeRenderer(require_chrome(os.environ)) if needs_chrome else None
         if settings.publish_style == "cards":
