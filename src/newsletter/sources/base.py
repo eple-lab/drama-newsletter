@@ -9,6 +9,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 소스 포트
+2026-12-21  eple  http_get에 headers 인자 추가, User-Agent는 유지 (D-0014)
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import requests
 
 from newsletter.domain.models import RawArticle
 
-HttpGet = Callable[..., Any]  # (url, params=None) -> requests.Response 같은 객체
+HttpGet = Callable[..., Any]  # (url, params=None, headers=None) -> requests.Response 같은 객체
 
 
 class Source(Protocol):
@@ -31,7 +32,8 @@ class Source(Protocol):
 def make_http_get(user_agent: str, timeout: int) -> HttpGet:
     """고정 User-Agent와 타임아웃을 가진 GET 함수를 만든다."""
 
-    def http_get(url: str, params: dict | None = None):
-        return requests.get(url, params=params, headers={"User-Agent": user_agent}, timeout=timeout)
+    def http_get(url: str, params: dict | None = None, headers: dict | None = None):
+        merged = {**(headers or {}), "User-Agent": user_agent}  # User-Agent는 항상 고정값
+        return requests.get(url, params=params, headers=merged, timeout=timeout)
 
     return http_get

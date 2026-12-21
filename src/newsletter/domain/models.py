@@ -12,6 +12,7 @@
 2026-12-18  eple  카드뉴스 모델(CardEdit, CardItem, CardNews, RenderedCard) 추가 (D-0011, D-0012)
 2026-12-18  eple  CardItem에 대체 이유 note 추가 (D-0012)
 2026-12-21  eple  카드 제목 명사형, TOP 5 목차용 short 추가 (D-0012)
+2026-12-21  eple  RawArticle·Article에 kind 추가 (D-0014)
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ class RawArticle(BaseModel):
     source: str
     at: datetime
     html: str = ""
+    kind: str = "press"  # official(공식) / press(매체) (D-0015)
 
 
 class Article(BaseModel):
@@ -39,6 +41,7 @@ class Article(BaseModel):
     source: str
     at: datetime
     summary: str
+    kind: str = "press"  # official / press
 
 
 class Pick(BaseModel):

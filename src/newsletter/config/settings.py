@@ -14,6 +14,7 @@
 2026-12-21  eple  [cards] toc_max(TOP 5 목차 제목 글자 수) 추가 (D-0012)
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 2026-12-21  eple  드라마 전환: rss kind, [select] min_score·rules, [verify] max_rewrites 추가, [hf_papers] 삭제 (D-0014~0016)
+2026-12-21  eple  [naver] 설정(queries, display) 추가 (D-0014)
 """
 from __future__ import annotations
 
@@ -54,6 +55,14 @@ class SelectRules:
 
 
 @dataclass(frozen=True)
+class NaverConfig:
+    """네이버 뉴스 검색 설정(config/newsletter.toml [naver]). 키는 환경변수에 있다."""
+
+    queries: tuple[str, ...]
+    display: int  # 검색어마다 받을 기사 수 (1~100)
+
+
+@dataclass(frozen=True)
 class CardsConfig:
     """카드뉴스 글자 수 규칙(config/newsletter.toml [cards])."""
 
@@ -79,6 +88,7 @@ class NewsletterConfig:
     rules: SelectRules
     max_rewrites: int
     rss: tuple[RssConfig, ...]
+    naver: NaverConfig
     cards: CardsConfig
 
 
@@ -116,6 +126,7 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
             rules=_rules(sel["rules"]),
             max_rewrites=int(raw["verify"]["max_rewrites"]),
             rss=tuple(RssConfig(str(r["name"]), str(r["url"]), str(r["kind"])) for r in raw.get("rss", [])),
+            naver=_naver(raw["naver"]),
             cards=CardsConfig(
                 headline_max=int(cd["headline_max"]),
                 toc_max=int(cd.get("toc_max", 18)),
@@ -139,6 +150,14 @@ def _phrases(raw: object) -> tuple[str, ...]:
     return tuple(p.strip() for p in raw)
 
 
+def _naver(n: Mapping) -> NaverConfig:
+    try:
+        queries = _phrases(n["queries"])
+    except ValueError:
+        raise ConfigError("[naver] queries는 빈 칸 없는 문자열 목록이어야 합니다") from None
+    return NaverConfig(queries=queries, display=int(n["display"]))
+
+
 def _rules(r: Mapping) -> SelectRules:
     return SelectRules(
         official_bonus=int(r["official_bonus"]),
@@ -160,6 +179,10 @@ def _check(cfg: NewsletterConfig) -> None:
         raise ConfigError("[select] target은 1 이상이어야 합니다")
     if not 0 <= cfg.max_rewrites <= MAX_REWRITES_LIMIT:
         raise ConfigError(f"[verify] max_rewrites는 0~{MAX_REWRITES_LIMIT}이어야 합니다")
+    if not cfg.naver.queries:
+        raise ConfigError("[naver] queries는 비어 있지 않은 목록이어야 합니다")
+    if not 1 <= cfg.naver.display <= 100:
+        raise ConfigError("[naver] display는 1~100이어야 합니다")
     r = cfg.rules
     if r.official_bonus < 0 or r.figure_bonus < 0:
         raise ConfigError("[select.rules] official_bonus·figure_bonus는 0 이상이어야 합니다")

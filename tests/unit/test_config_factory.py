@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 설정·팩토리 테스트
 2026-12-18  eple  PUBLISH_STYLE·[cards] 설정 테스트 추가 (D-0011)
 2026-12-20  eple  모르는 프로바이더 예를 openai → mistral (openai 지원 추가)
+2026-12-21  eple  [naver] 설정 검증 테스트 추가 (D-0014)
 """
 import pytest
 
@@ -68,6 +69,10 @@ def _write_bad(tmp_path, old, new):
     ("max_rewrites = 2", "max_rewrites = -1", "max_rewrites"),  # 음수
     ("max_rewrites = 2", "max_rewrites = 9", "max_rewrites"),   # 너무 큼(고리가 길어짐)
     ("target = 5", "target = 0", "target"),
+    ("display = 20", "display = 0", "display"),
+    ("display = 20", "display = 101", "display"),
+    ("queries = [\"드라마 캐스팅\", \"출연 확정\", \"편성 확정\", \"드라마 시청률\"]", "queries = []", "queries"),
+    ("queries = [\"드라마 캐스팅\", \"출연 확정\", \"편성 확정\", \"드라마 시청률\"]", "queries = [\"\"]", "queries"),
     ("unconfirmed_penalty = -3", "unconfirmed_penalty = 3", "unconfirmed_penalty"),  # 감점이 가산으로
     ("max_rewrites = 2", 'max_rewrites = "두 번"', None),       # 형식 틀림
 ])

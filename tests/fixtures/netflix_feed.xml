@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>넷플릭스 코리아 뉴스룸 (형식 샘플)</title>
+    <link>https://about.netflix.com/ko</link>
+    <description>pubDate가 "YYYY년 M월 D일" 형식인 피드 샘플</description>
+    <item>
+      <title>넷플릭스, 새 시리즈 출연진 공개</title>
+      <link>https://about.netflix.com/ko/news/sample-1</link>
+      <description>새 시리즈의 출연진을 공개합니다. 공개일은 추후 안내됩니다.</description>
+      <pubDate>2026년 12월 16일</pubDate>
+    </item>
+    <item>
+      <title>Netflix announces a new Korean series</title>
+      <link>https://about.netflix.com/ko/news/sample-2</link>
+      <description>English title sample item with enough text.</description>
+      <pubDate>2026년 11월 26일</pubDate>
+    </item>
+  </channel>
+</rss>

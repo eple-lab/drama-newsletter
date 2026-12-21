@@ -34,6 +34,7 @@ from newsletter.publishers.discord import DiscordPublisher
 from newsletter.publishers.discord_cards import DiscordCardsPublisher
 from newsletter.security.audit_log import AuditLog
 from newsletter.sources.base import make_http_get
+from newsletter.sources.naver_news import make_naver_source
 from newsletter.sources.rss import RssSource
 from newsletter.storage.result_store import ResultStore
 
@@ -43,7 +44,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m newsletter",
-        description="AI 뉴스레터 에이전트: 수집 → 선별 → 작성 → 검수 → 발행(Discord). "
+        description="드라마 뉴스레터 에이전트: 수집 → 선별 → 작성 → 검수 → 발행(Discord). "
                     "설정은 환경변수(.env)와 config/newsletter.toml.")
     parser.add_argument("--hours", type=int, default=None, help="최근 몇 시간의 기사를 모을지 (기본: 설정 파일 값)")
     args = parser.parse_args(argv)
@@ -60,7 +61,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"▶ LLM  {llm.provider} · {llm.model}", flush=True)
         cfg = settings.newsletter
         get = make_http_get(cfg.user_agent, cfg.timeout_seconds)
-        sources = [RssSource(r.name, r.url, get) for r in cfg.rss]
+        sources = [RssSource(r.name, r.url, get, r.kind) for r in cfg.rss]
+        naver = make_naver_source(os.environ, cfg.naver, get)
+        if naver is None:
+            print("▶ 네이버 뉴스  키 없음(NAVER_CLIENT_ID·NAVER_CLIENT_SECRET) → 건너뜀", flush=True)
+        else:
+            sources.append(naver)
+            print(f"▶ 네이버 뉴스  검색어 {len(cfg.naver.queries)}개", flush=True)
         needs_chrome = settings.publish_style == "cards" or settings.save_results
         renderer = ChromeRenderer(require_chrome(os.environ)) if needs_chrome else None
         if settings.publish_style == "cards":

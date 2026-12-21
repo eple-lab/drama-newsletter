@@ -10,6 +10,7 @@
 
 이력
 2026-12-18  eple  처음 작성 — 수집 노드(보안 검사 포함)
+2026-12-21  eple  기사의 kind(official/press)를 Article로 넘김 (D-0014)
 """
 from __future__ import annotations
 
@@ -38,7 +39,7 @@ def to_article(raw: RawArticle, now: datetime) -> Article | None:
     if not title:
         return None
     return Article(title=title, url=raw.url, source=raw.source, at=raw.at,
-                   summary=strip_tags(raw.html)[:SUMMARY_MAX])
+                   summary=strip_tags(raw.html)[:SUMMARY_MAX], kind=raw.kind)
 
 
 def make_collect(sources: Sequence[Source], audit: AuditLog,
