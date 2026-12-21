@@ -16,6 +16,7 @@
 | [07-runbook.md](07-runbook.md) | 설치, 실행, GitHub Actions 설정, 문제 해결, 실행 기록 | 실행하는 사람 |
 | [programs.md](programs.md) | 프로그램과 모듈 목록 | 개발자 |
 | [08-design-notes.md](08-design-notes.md) | 설계 노트: 분야·소스·선별·구조·실행 기록·회고 | 처음 보는 사람, 검토자 |
+| [handoff.md](handoff.md) | 이어받기 노트: 지금 상태, 다음 할 일, 읽을 순서 | 이어받는 세션 |
 | [decisions/README.md](decisions/README.md) | 결정 기록 목록 (D-번호) | 모두 |
 | [worklog.md](worklog.md) | 작업 일지 | 이어받는 세션 |
 
