@@ -14,6 +14,7 @@
 2026-12-20  eple  예선이 모두 실패하면 마지막 오류를 메시지에 붙임
 2026-12-21  eple  공개 함수 설명에 올리는 오류 표기
 2026-12-21  eple  비교 선별(예선·본선)을 한 건씩 점수 + 라벨 + 탈락 이유 기록으로 바꿈 (D-0015)
+2026-12-21  eple  첫 dry-run 반영: 매체 기사 확정은 제목 공식 표현 + LLM 동의, 비슷한 사건 이름도 중복 (D-0015)
 """
 from __future__ import annotations
 
@@ -40,10 +41,11 @@ def code_hits(article: Article, rules: SelectRules) -> dict[str, bool]:
 def decide_labels(article: Article, item: ScoreItem, hits: dict[str, bool]) -> list[str]:
     """라벨을 정한다(순서: official, figure, unconfirmed). 공식 소스는 '보도'가 되지 않는다.
 
-    제목 표현(official_phrase)만으로는 공식 확정이 되지 않는다: LLM이 확인해야 한다. 미확정 표현은 코드가 단독으로 잡는다.
+    매체 기사의 확정은 제목 공식 표현(코드)과 LLM 판단이 둘 다 있어야 한다(D-0015: 코드 → LLM 확인).
+    LLM 판단만으로 붙이면 인터뷰·회차 줄거리까지 확정이 된다(첫 dry-run 2026-12-21). 미확정 표현은 코드가 단독으로 잡는다.
     """
     unconfirmed = article.kind != "official" and (hits["unconfirmed_phrase"] or item.unconfirmed)
-    official = not unconfirmed and (article.kind == "official" or item.official)
+    official = not unconfirmed and (article.kind == "official" or (hits["official_phrase"] and item.official))
     labels = []
     if official:
         labels.append("official")
@@ -52,6 +54,25 @@ def decide_labels(article: Article, item: ScoreItem, hits: dict[str, bool]) -> l
     if unconfirmed:
         labels.append("unconfirmed")
     return labels
+
+
+_NOT_KEY = re.compile(r"[\s\W_]+")
+
+
+def _bigrams(key: str) -> set[str]:
+    return {key[i:i + 2] for i in range(len(key) - 1)} or {key}
+
+
+def same_event(a: str, b: str) -> bool:
+    """사건 이름이 같은 사건을 가리키는지. LLM이 묶음마다 이름을 조금 다르게 붙여서(첫 dry-run 2026-12-21)
+    공백·기호를 지우고 두 글자 조각의 겹침(자카드 0.6 이상)이나 4글자 이상 포함 관계로 본다."""
+    ka, kb = _NOT_KEY.sub("", a.lower()), _NOT_KEY.sub("", b.lower())
+    if not ka or not kb:
+        return False
+    if ka == kb or (min(len(ka), len(kb)) >= 4 and (ka in kb or kb in ka)):
+        return True
+    ba, bb = _bigrams(ka), _bigrams(kb)
+    return len(ba & bb) / len(ba | bb) >= 0.6
 
 
 def total_score(item: ScoreItem, labels: list[str], rules: SelectRules) -> float:
@@ -118,8 +139,9 @@ def make_select(llm: LLMClient, criteria: str, batch: int, target: int, min_scor
         for a, s, labels, score in ok:
             key = s.event.strip().lower()
             drop = ""
-            if key and key in seen:
-                drop = f"중복: {seen[key][:30]}"
+            first = next((t for k, t in seen.items() if key and same_event(k, key)), None)
+            if first is not None:
+                drop = f"중복: {first[:30]}"
                 counts["중복"] += 1
             elif score < min_score:
                 drop = "하한 미달"

@@ -220,3 +220,31 @@ def test_injection_title_stays_wrapped():
     user = llm.calls[0][2]
     assert user.startswith("<external_content") and user.rstrip().endswith("</external_content>")
     assert user.count("</external_content") == 1
+
+
+# ---- 첫 실제 dry-run(2026-12-21 17:02)에서 찾은 문제 ----
+
+def test_press_official_needs_title_phrase_and_llm():
+    # 감독 인터뷰·회차 줄거리에 LLM이 official=True를 줘도, 제목에 공식 표현이 없으면 확정이 아니다(D-0015: 코드 → LLM 확인)
+    a = art(0, title='한재림 감독 "김선호 눈으로, 수지에 현혹 됐으면"')
+    assert decide_labels(a, item(0, official=True), code_hits(a, RULES)) == []
+    b = art(1, title="[공식] 연기대상 대상 후보 4인 발표")
+    assert decide_labels(b, item(1, official=True), code_hits(b, RULES)) == ["official"]
+
+
+def test_similar_event_names_in_different_batches_deduped():
+    # LLM이 묶음마다 사건 이름을 조금 다르게 붙였다: 'SBS 연기대상 후보' / 'SBS 연기대상 대상후보'
+    arts = [art(0, title="연기대상 후보 공개"), art(1, title="연기대상 대상 후보 4인")]
+    # 묶음 크기 1: 묶음마다 번호는 0이고, 응답을 묶음별로 따로 준다
+    sheets = [ScoreSheet(scores=[item(0, 8, event="SBS 연기대상 후보")]),
+              ScoreSheet(scores=[item(0, 7, event="SBS 연기대상 대상후보")])]
+    out, _ = run(arts, [], batch=1, llm=FakeLLM({ScoreSheet: sheets}))
+    s = {x.article.title: x for x in out["scored"]}
+    assert s["연기대상 후보 공개"].selected and s["연기대상 대상 후보 4인"].drop.startswith("중복")
+
+
+def test_same_work_different_news_not_deduped():
+    # 같은 작품이라도 다른 소식(연출 의도 / 포스터)은 중복이 아니다
+    arts = [art(0, title="현혹 연출"), art(1, title="현혹 포스터")]
+    out, _ = run(arts, [item(0, 8, event="현혹 디즈니+ 연출 공개"), item(1, 7, event="현혹 스페셜 포스터")])
+    assert all(x.selected for x in out["scored"])
