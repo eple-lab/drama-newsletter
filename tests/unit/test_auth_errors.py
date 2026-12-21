@@ -10,6 +10,7 @@
 이력
 2026-12-20  eple  처음 작성 — 인증 실패 테스트
 2026-12-20  eple  404 모델 오류, 예선 전체 실패 시 마지막 오류 표시
+2026-12-21  eple  make_verify에 max_rewrites 인자 (D-0016)
 """
 from types import SimpleNamespace
 
@@ -77,7 +78,7 @@ def test_report_and_verify_do_not_swallow_auth_error():
     with pytest.raises(LLMAuthError):
         make_report(FakeLLM({Draft: AUTH}), 60)({"item": article(1, summary="x" * 80), "rank": 0})
     with pytest.raises(LLMAuthError):
-        make_verify(FakeLLM({Verdict: AUTH}))({"drafted": [briefing(0)]})
+        make_verify(FakeLLM({Verdict: AUTH}), 2)({"drafted": [briefing(0)]})
 
 
 def test_card_edit_does_not_fall_back_on_auth_error():

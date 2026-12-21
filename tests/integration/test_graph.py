@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 그래프 통합 테스트
 2026-12-18  eple  ⑥ 발행 접두어, 발행 파이프라인(embed 방식) 주입 (D-0011)
+2026-12-21  eple  검수 불합격 테스트를 다시 쓰기 뒤 건너뜀 기준으로 고침 (D-0016)
 """
 import re
 
@@ -92,7 +93,9 @@ def test_all_reports_excluded_goes_to_empty_card(tmp_path):
 
 
 def test_failed_verification_dropped_from_card(tmp_path):
-    llm = FakeLLM({Verdict: [Verdict(ok=False, problems=["새 숫자"]), Verdict(ok=True, problems=[])]})
+    # 첫 기사는 처음·다시 쓰기 2회 모두 불합격(건너뜀), 둘째 기사는 통과 (D-0016: 불합격은 다시 쓰기 뒤 건너뜀)
+    bad, ok = Verdict(ok=False, problems=["새 숫자"]), Verdict(ok=True, problems=[])
+    llm = FakeLLM({Verdict: [bad, ok, bad, bad]})
     result, sink, _ = _run(tmp_path, [FakeSource("A", [raw(i, "A") for i in range(2)])], llm, dry_run=False)
     assert len(result["verified"]) == 1 and any("불합격" in line and "새 숫자" in line for line in result["log"])
     assert len(sink.posts[0]["embeds"]) == 2

@@ -1,0 +1,62 @@
+"""④ 검수의 코드 대조: 브리핑의 수치·이름·근거 문장이 받은 요약에 글자로 있는지 확인하는 순수 함수.
+
+하는 일
+1. normalize·numbers로 표기 차이(퍼센트/%, 공백, 쉼표, 따옴표·꺾쇠)를 맞춘다. 단위 환산은 하지 않는다.
+2. check_facts가 facts·본문 숫자·evidence를 근거 글(제목 + 받은 요약)과 대조해 문제 목록을 돌려준다. 빈 목록이면 합격.
+3. LLM·네트워크·파일을 쓰지 않는다.
+
+근거: docs/decisions/0016-verify-facts-and-rewrite.md · docs/01-prd.md 5절 ④
+
+이력
+2026-12-21  eple  처음 작성 — 코드 대조 (D-0016)
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from newsletter.domain.models import Briefing
+
+_NUM = re.compile(r"\d+(?:[.,]\d+)*")
+_SRC_NUM = re.compile(r"\d+(?:\.\d+)?\s*(?:%|퍼센트|위|회)?")
+_COMMA = re.compile(r"(?<=\d),(?=\d)")
+_QUOTES = re.compile("[\"'‘’“”「」『』<>《》〈〉‹›]")
+
+
+def normalize(s: str) -> str:
+    """비교용으로 표기를 맞춘다: NFKC, 소문자, 퍼센트→%, 숫자 사이 쉼표·공백·따옴표·꺾쇠 제거."""
+    s = unicodedata.normalize("NFKC", s).lower().replace("퍼센트", "%")
+    s = _COMMA.sub("", s)
+    s = _QUOTES.sub("", s)
+    return re.sub(r"\s+", "", s)
+
+
+def numbers(s: str) -> set[str]:
+    """글에서 숫자 토큰을 뽑아 쉼표를 지운 값의 집합."""
+    return {m.replace(",", "") for m in _NUM.findall(s)}
+
+
+def check_facts(b: Briefing) -> list[str]:
+    """브리핑의 문제 목록. 빈 목록이면 합격."""
+    src = f"{b.title} {b.given}"
+    nsrc, problems = normalize(src), []
+    for fact in b.facts:
+        if normalize(fact) in nsrc:
+            continue
+        msg = f"근거에 '{fact}'가 없음"
+        if _NUM.search(fact):
+            found = [re.sub(r"\s+", "", m) for m in _SRC_NUM.findall(src)][:3]
+            if found:
+                msg += f" (근거의 수치: {', '.join(found)})"
+        problems.append(msg)
+    src_nums = numbers(src)
+    seen: set[str] = set()
+    for n in sorted(numbers(f"{b.headline} {b.summary} {b.why}")):
+        if n not in src_nums and n not in seen:
+            seen.add(n)
+            problems.append(f"'{n}'이(가) 근거에 없는 숫자")
+    ngiven = normalize(b.given)
+    for sent in b.evidence:
+        if normalize(sent) not in ngiven:
+            problems.append(f"근거 문장이 받은 요약에 없음: '{sent[:30]}'")
+    return problems
