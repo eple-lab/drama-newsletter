@@ -4,7 +4,7 @@
 
 ## 지금 상태
 - 저장소: 공개 `eple-lab/drama-newsletter`. [discord-newsletter](https://github.com/eple-lab/discord-newsletter)(AI 뉴스 브리핑)에서 출발했고 커밋 기록도 이어진다.
-- **4단계 코드 구현 끝(2026-12-21).** 코드와 문서가 드라마 기준이다. 테스트 284개 통과(`uv run pytest -q`, 약 30~50초).
+- **4단계 코드 구현 끝(2026-12-21).** 코드와 문서가 드라마 기준이다. 테스트 283개 통과(`uv run pytest -q`, 약 30~50초).
 - 첫 실제 dry-run(2026-12-21 17:02, claude_cli): 113건 → 5건, 검수 5/5 통과, 카드 8장, 발행 안 함. 기록은 [설계 노트 5절](08-design-notes.md#5-실행-기록). 여기서 찾은 확정 라벨 과다·비슷한 사건 중복은 고쳤다([D-0015](decisions/0015-selection-by-score-and-label.md) "첫 실행 뒤 조정").
 - 소스: 넷플릭스 코리아 뉴스룸(official)·마이데일리 연예·SBS 연예뉴스 방송(press) RSS 3곳. 네이버 검색은 결제 수단 문제로 키가 있을 때만 켠다.
 - 끝난 단계: 0 로컬 정리 · 1 저장소 연결 · 2 기획 문서 · 3 소스 조사 · **4 코드 구현**.

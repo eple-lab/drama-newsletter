@@ -27,7 +27,7 @@ flowchart TB
 | 카드뉴스 | 미색 바탕 카드 8장(표지·TOP 5·기사·마무리, 기사 카드에 확정·수치·보도 라벨 칩), Chrome 헤드리스로 1080×1350 PNG. 카드용 짧은 글은 별도 노드가 만들고 숫자 대조로 새 사실을 막음. 로컬은 `result/`에 저장 |
 | 환각 검수 | 코드가 수치·이름·근거 문장을 받은 요약과 글자로 대조하고, 작성과 다른 호출로 뜻도 대조해요. 불합격은 이유를 붙여 2회까지 다시 쓰고, 넘으면 건너뛰어 카드에 건수를 남겨요 |
 | 미감지 장애 방지 | 실패 소스·불합격·보안 경고를 로그와 카드에, 소식이 없는 날도 카드 발행 |
-| 테스트 | 네트워크·LLM 없이 284개 (단위 · 인젝션 8종 · 카드 · 그래프 통합 · 가상 드라마 피드 3곳 통합) |
+| 테스트 | 네트워크·LLM 없이 283개 (단위 · 인젝션 8종 · 카드 · 그래프 통합 · 가상 드라마 피드 3곳 통합) |
 
 ## 실행 결과
 AI 뉴스 시절의 실행 로그는 출발점 저장소 [discord-newsletter](https://github.com/eple-lab/discord-newsletter)에 있습니다. 드라마 뉴스레터의 실행 기록과 성능 수치는 [docs/08-design-notes.md](docs/08-design-notes.md) 5절, 정리본은 [REPORT.md](REPORT.md)에 있어요.
@@ -55,7 +55,7 @@ GitHub Actions 설정(Secrets·Variables)과 문제 해결은 [docs/07-runbook.m
 ```
 검수에 떨어진 기사가 있으면 `④ 검수 2차`, `③ 작성 … 다시 쓰기 1회차`처럼 차례가 이어져요.
 
-**결과 파일** — 실행마다 `result/<YYYY-MM-DD-HHMM>/` 폴더가 생겨요(`DRY_RUN`이어도 저장, `SAVE_RESULTS=0`이면 저장 안 함).
+**결과 파일** — 로컬에서 실행할 때마다 `result/<YYYY-MM-DD-HHMM>/` 폴더가 생겨요(`DRY_RUN`이어도 저장, `SAVE_RESULTS=0`이면 저장 안 함).
 
 | 파일 | 내용 |
 | --- | --- |
@@ -66,7 +66,7 @@ GitHub Actions 설정(Secrets·Variables)과 문제 해결은 [docs/07-runbook.m
 
 숨김 지시문 같은 보안 경고는 `logs/security-YYYYMMDD.jsonl`에도 남아요. `result/`와 `logs/`는 git에 올리지 않아요.
 
-**GitHub Actions에서 내려받기** — Actions 실행 화면 맨 아래 **Artifacts**의 `result-<실행 번호>`를 누르면 위와 같은 결과 폴더를 zip으로 받을 수 있어요(14일 보관). 실행 로그는 같은 화면의 `uv run python -m newsletter` 단계를 펼치면 보여요.
+**GitHub Actions에서는 결과 파일을 남기지 않아요.** `selection-log.jsonl`에는 모은 기사 전부의 제목·원문 링크·내용 요약이 들어 있어서, 공개 저장소에서 내려받게 하지 않고 로컬에서만 봐요(기사 권리는 매체에 있어서, [D-0011](docs/decisions/0011-card-news.md)). Actions에서는 실행 화면의 `uv run python -m newsletter` 단계에서 노드별 실행 로그만 볼 수 있어요.
 
 **검수 평가셋** — 검수가 틀린 요약을 얼마나 잡는지 실제 LLM으로 재요: `uv run python eval/run_verify_eval.py`. 설명은 [eval/README.md](eval/README.md), 결과는 `eval/results/`.
 
