@@ -1,7 +1,7 @@
 [project]
 name = "newsletter"
 version = "0.1.0"
-description = "Discord AI 뉴스레터 에이전트 (LangGraph 5단계)"
+description = "드라마 캐스팅·제작·시청률 뉴스레터 에이전트 (LangGraph 5단계)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "anthropic==2.22.0",

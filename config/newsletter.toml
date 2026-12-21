@@ -5,7 +5,7 @@ hours = 24            # 최근 몇 시간의 기사를 모을지
 min_summary = 60      # 받은 요약이 이보다 짧으면 브리핑을 쓰지 않는다
 
 [http]
-user_agent = "Mozilla/5.0 (compatible; discord-newsletter/0.1; +https://github.com/eple-lab/discord-newsletter)"
+user_agent = "Mozilla/5.0 (compatible; drama-newsletter/0.1; +https://github.com/eple-lab/drama-newsletter)"
 timeout_seconds = 20
 
 [select]
