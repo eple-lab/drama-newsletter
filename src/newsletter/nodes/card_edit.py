@@ -14,6 +14,7 @@
 2026-12-18  eple  처음 작성 — 카드 편집 노드
 2026-12-18  eple  통과 기사 보존, 기사별 재요청, 문장 단위·해요체 대체, 대체 이유 기록 (실제 발행 #04 카드 문제, D-0012)
 2026-12-20  eple  인증 실패(LLMAuthError)는 건너뛰지 않고 그대로 올림
+2026-12-21  eple  제목이 '요'로 끝나면 재요청, TOP 5 목차용 short 검사·대체 (D-0012)
 """
 from __future__ import annotations
 
@@ -84,16 +85,37 @@ def _bad_digits(text: str, source: str) -> list[str]:
     return [d for d in _DIGITS.findall(text) if d not in source]
 
 
+def _ends_with_yo(text: str) -> bool:
+    """제목이 해요체('…요')로 끝나는지. 끝의 문장부호는 무시한다."""
+    return text.strip().rstrip(".!?…").endswith("요")
+
+
+def short_title(text: str, limit: int) -> str:
+    """목차용 한 줄 제목: 들어가면 그대로, 길면 띄어쓰기 단위로 limit 안까지(말줄임 없음)."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    out = ""
+    for w in text.split():
+        if len(f"{out} {w}".strip()) > limit:
+            break
+        out = f"{out} {w}".strip()
+    return out or text[:limit]
+
+
 def _check_item(it, b: Briefing, cfg: CardsConfig) -> list[str]:
     """기사 한 건의 문제 목록. 없으면 빈 목록."""
     probs = []
-    for name, text, mx in (("headline", it.headline, cfg.headline_max), ("summary", it.summary, cfg.summary_max),
-                           ("why", it.why, cfg.why_max)):
+    for name, text, mx in (("headline", it.headline, cfg.headline_max), ("short", it.short, cfg.toc_max),
+                           ("summary", it.summary, cfg.summary_max), ("why", it.why, cfg.why_max)):
         if not text.strip():
             probs.append(f"{name}이 비어 있습니다")
         elif len(text) > mx:
             probs.append(f"{name}이 {len(text)}자입니다. {mx}자 이내로 줄이세요")
-    joined = f"{it.headline} {it.summary} {it.why}"
+    for name, text in (("headline", it.headline), ("short", it.short)):
+        if text.strip() and _ends_with_yo(text):
+            probs.append(f"{name}은 '요'로 끝내지 말고 명사형으로 끝내세요")
+    joined = f"{it.headline} {it.short} {it.summary} {it.why}"
     if not is_korean(joined):
         probs.append("한국어로 쓰세요")
     bad = _bad_digits(joined, _source_text(b))
@@ -113,6 +135,8 @@ def _check_cover(edit: CardEdit, verified: Sequence[Briefing], cfg: CardsConfig)
         probs.append(f"cover_title은 1~{cfg.cover_title_max}자여야 합니다")
     elif not is_korean(t):
         probs.append("cover_title은 한국어로 쓰세요")
+    elif _ends_with_yo(t):
+        probs.append("cover_title은 '요'로 끝내지 말고 '~다' 또는 명사형으로 끝내세요")
     elif _bad_digits(t, " ".join(_source_text(b) for b in verified)):
         probs.append("cover_title에 본문에 없는 숫자가 있습니다")
     tags = _norm_tags(edit.hashtags)
@@ -137,8 +161,8 @@ def _fallback_item(rank: int, b: Briefing, cfg: CardsConfig, reason: str) -> Car
                 break
             summary = f"{summary} {w}".strip()
         summary += "…"
-    headline = b.headline if len(b.headline) <= cfg.headline_max else b.headline[: cfg.headline_max]
-    return CardItem(rank=rank, headline=headline, summary=summary, why=why, source=b.source, at=b.at,
+    headline = b.headline if len(b.headline) <= cfg.headline_max else short_title(b.headline, cfg.headline_max)
+    return CardItem(rank=rank, headline=headline, short=short_title(headline, cfg.toc_max), summary=summary, why=why, source=b.source, at=b.at,
                     url=b.url, note=f"대체: {reason}")
 
 
@@ -215,7 +239,7 @@ def make_card_edit(llm: LLMClient, cfg: CardsConfig):
                 fallbacks += 1
                 log_extra.append(f"   #{n:02d} 대체: {reason}")
             else:
-                items.append(CardItem(rank=n, headline=it.headline.strip(), summary=it.summary.strip(),
+                items.append(CardItem(rank=n, headline=it.headline.strip(), short=it.short.strip(), summary=it.summary.strip(),
                                       why=it.why.strip(), source=b.source, at=b.at, url=b.url))
         if cover is None:
             cover = (cut_sentences(items[0].headline, cfg.cover_title_max) or items[0].headline,

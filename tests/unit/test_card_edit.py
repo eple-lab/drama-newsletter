@@ -9,15 +9,16 @@
 이력
 2026-12-18  eple  처음 작성 — 카드 편집 테스트
 2026-12-18  eple  기사별 재요청·통과 보존·문장 단위 해요체 대체 테스트 (D-0012)
+2026-12-21  eple  제목 '요' 금지, TOP 5 짧은 제목 테스트
 """
 from newsletter.config.settings import load_newsletter_config
 from newsletter.domain.models import CardEdit, CardEditItem
 from newsletter.llm.base import LLMError
-from newsletter.nodes.card_edit import cut_sentences, make_card_edit, to_haeyo
+from newsletter.nodes.card_edit import cut_sentences, make_card_edit, short_title, to_haeyo
 from tests.fakes import FakeLLM, article, briefing
 
 CFG = load_newsletter_config().cards
-GOOD = dict(headline="새 모델이 공개됐어요", summary="새 모델이 나왔고 가격이 내려갔어요.", why="비용을 다시 계산해 봐요.")
+GOOD = dict(headline="새 모델 공개", short="새 모델 공개", summary="새 모델이 나왔고 가격이 내려갔어요.", why="비용을 다시 계산해 봐요.")
 
 
 def edit(items=None, cover="AI 에이전트가 값을 내기 시작했다", tags=("AI", "개발팀", "에이전트")):
@@ -158,3 +159,37 @@ def test_to_haeyo_common_endings():
     assert to_haeyo("적용됩니다. 문제가 있습니다. 6분의 1 수준입니다.") == "적용돼요. 문제가 있어요. 6분의 1 수준이에요."
     assert to_haeyo("새 모델입니다") == "새 모델이에요" and to_haeyo("도구입니다.") == "도구예요."
     assert to_haeyo("값이 높습니다.") == "값이 높습니다."             # 모르는 끝은 그대로
+
+
+def test_headline_ending_with_yo_is_retried():
+    yo = edit([CardEditItem(no=1, **{**GOOD, "headline": "구글이 코딩 토큰 절감 기술을 공개해요"}), CardEditItem(no=2, **GOOD)])
+    llm = FakeLLM({CardEdit: [yo, edit()]})
+    out = run(llm, state())
+    assert "'요'로 끝내지" in llm.calls[1][2] and out["card_news"].items[0].headline == GOOD["headline"]
+
+
+def test_cover_title_ending_with_yo_is_retried():
+    llm = FakeLLM({CardEdit: [edit(cover="데이터와 화면을 함께 봐요"), edit()]})
+    out = run(llm, state())
+    assert llm.count(CardEdit) == 2 and "cover_title" in llm.calls[1][2]
+    assert out["card_news"].cover_title == "AI 에이전트가 값을 내기 시작했다"
+
+
+def test_short_title_too_long_is_retried():
+    long_short = edit([CardEditItem(no=1, **{**GOOD, "short": "가" * (CFG.toc_max + 1)}), CardEditItem(no=2, **GOOD)])
+    llm = FakeLLM({CardEdit: [long_short, edit()]})
+    out = run(llm, state())
+    assert "short" in llm.calls[1][2] and out["card_news"].items[0].short == GOOD["short"]
+
+
+def test_fallback_short_title_fits_one_line_without_ellipsis():
+    st = {"verified": [briefing(0, headline="스카이다이브가 회의 상대 음성에 반응하는 기술 공개")], "collected": []}
+    bad = CardEditItem(no=1, **{**GOOD, "why": "나" * 41})
+    it = run(FakeLLM({CardEdit: edit([bad]), CardEditItem: bad}), st)["card_news"].items[0]
+    assert len(it.short) <= CFG.toc_max and "…" not in it.short and it.short == "스카이다이브가 회의 상대 음성에"
+
+
+def test_short_title_helper():
+    assert short_title("메타, 실시간 음성 API 유료 공개", 20) == "메타, 실시간 음성 API 유료 공개"   # 20자
+    assert short_title("메타, 실시간 음성 API 유료 공개", 18) == "메타, 실시간 음성 API 유료"
+    assert short_title("가나다라 마바사아 자차카타", 9) == "가나다라 마바사아"

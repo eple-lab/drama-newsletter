@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — settings 로더
 2026-12-18  eple  LLM_PROVIDER가 비면 claude_cli (D-0003 보완)
 2026-12-18  eple  [cards] 길이 규칙과 PUBLISH_STYLE·SAVE_RESULTS 설정 추가 (D-0011)
+2026-12-21  eple  [cards] toc_max(TOP 5 목차 제목 글자 수) 추가 (D-0012)
 """
 from __future__ import annotations
 
@@ -38,6 +39,7 @@ class CardsConfig:
     """카드뉴스 글자 수 규칙(config/newsletter.toml [cards])."""
 
     headline_max: int
+    toc_max: int
     summary_max: int
     why_max: int
     cover_title_max: int
@@ -96,6 +98,7 @@ def load_newsletter_config(path: Path | None = None) -> NewsletterConfig:
             hf_min_upvotes=int(hf["min_upvotes"]),
             cards=CardsConfig(
                 headline_max=int(cd["headline_max"]),
+                toc_max=int(cd.get("toc_max", 18)),
                 summary_max=int(cd["summary_max"]),
                 why_max=int(cd["why_max"]),
                 cover_title_max=int(cd["cover_title_max"]),

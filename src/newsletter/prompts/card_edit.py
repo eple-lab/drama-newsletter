@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 카드 편집 프롬프트
 2026-12-18  eple  기사 한 건 재요청 문구 추가 (D-0012)
+2026-12-21  eple  제목은 명사형·'요' 금지, TOP 5 목차용 short 지시 (eple: '타이틀이 왜 요로 나오지?')
 """
 from __future__ import annotations
 
@@ -23,11 +24,15 @@ from newsletter.prompts.guard import wrap_external
 def editor_system(cfg: CardsConfig) -> str:
     return (
         "당신은 국내 개발팀을 위한 AI 카드뉴스 편집자입니다.\n"
-        "검수를 통과한 브리핑 본문을 카드에 들어갈 짧은 글로 줄이세요. 모든 글은 한국어 해요체로 씁니다.\n"
+        "검수를 통과한 브리핑 본문을 카드에 들어갈 짧은 글로 줄이세요. 모든 글은 한국어로 씁니다.\n"
+        "말투: 제목(cover_title, headline, short)은 '요'로 끝내지 마세요. headline·short는 명사형으로 끝냅니다"
+        "(예: 구글, 코딩 토큰 절감 기술 공개). cover_title은 '~다' 또는 명사형(예: AI 에이전트가 데이터 값을 내기 시작했다). "
+        "summary·why만 해요체로 씁니다.\n"
         f"- cover_title: 오늘 소식 전체에서 발견한 한 가지를 한 줄로. {cfg.cover_title_max}자 이내, 한 줄에 10자 안팎으로 끊어 읽히게. "
         "예: AI 에이전트가 데이터 값을 내기 시작했다\n"
         f"- hashtags: 정확히 {cfg.hashtags}개. # 없이, 공백 없는 한국어 또는 영어 단어\n"
-        f"- items: 기사마다 no(입력의 번호), headline({cfg.headline_max}자 이내, 2줄 이내), "
+        f"- items: 기사마다 no(입력의 번호), headline({cfg.headline_max}자 이내, 2줄 이내, 명사형), "
+        f"short(TOP 5 목차에 한 줄로 들어갈 짧은 제목, {cfg.toc_max}자 이내, 명사형), "
         f"summary(1~2문장, {cfg.summary_max}자 이내), why(1문장, {cfg.why_max}자 이내)\n"
         "검수를 통과한 본문에 없는 숫자, 이름, 날짜는 쓰지 마세요. 본문을 줄이기만 하고 새 사실을 더하지 마세요.\n"
         "과장하거나 '주목된다' 같은 기자체 표현은 쓰지 마세요. 기사 순서와 번호를 바꾸지 마세요."

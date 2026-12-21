@@ -11,6 +11,7 @@
 2026-12-18  eple  RunInfo에 security_details 추가 (D-0006 보완)
 2026-12-18  eple  카드뉴스 모델(CardEdit, CardItem, CardNews, RenderedCard) 추가 (D-0011, D-0012)
 2026-12-18  eple  CardItem에 대체 이유 note 추가 (D-0012)
+2026-12-21  eple  카드 제목 명사형, TOP 5 목차용 short 추가 (D-0012)
 """
 from __future__ import annotations
 
@@ -108,7 +109,8 @@ class CardEditItem(BaseModel):
     """카드 편집에서 LLM이 기사 한 건에 대해 채우는 칸. no는 검수를 통과한 목록에서의 번호(1부터)."""
 
     no: int = Field(description="기사 번호(1부터). 입력에 적힌 번호 그대로")
-    headline: str = Field(description="카드 헤드라인. 2줄 이내, 한국어")
+    headline: str = Field(description="카드 헤드라인. 2줄 이내, 명사형으로 끝냄(예: 구글, 코딩 토큰 절감 기술 공개)")
+    short: str = Field(description="TOP 5 목차용 짧은 제목. 한 줄, 명사형")
     summary: str = Field(description="한두 문장 요약. 해요체")
     why: str = Field(description="왜 중요한지 한 문장. 해요체")
 
@@ -116,7 +118,7 @@ class CardEditItem(BaseModel):
 class CardEdit(BaseModel):
     """카드 편집 한 번의 LLM 응답: 표지 제목, 해시태그, 기사별 카드 문구."""
 
-    cover_title: str = Field(description="오늘의 발견을 한 줄로. 최대 3줄")
+    cover_title: str = Field(description="오늘의 발견을 한 줄로. 최대 3줄. '~다' 또는 명사형으로 끝냄")
     hashtags: list[str] = Field(description="해시태그 3개. # 없이, 공백 없는 단어")
     items: list[CardEditItem]
 
@@ -126,6 +128,7 @@ class CardItem(BaseModel):
 
     rank: int
     headline: str
+    short: str = ""   # TOP 5 목차용 짧은 제목 (비면 headline)
     summary: str
     why: str
     source: str

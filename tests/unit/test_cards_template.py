@@ -91,3 +91,11 @@ def test_empty_why_paragraph_is_omitted():
     html = build_cards(n, "2026-12-18", CFG)[2].html
     assert html.count('class="b"') == 1                  # 요약 문단만
     assert "가" * (CFG.summary_max + 10) in html         # 비운 칸만큼 요약이 더 들어간다
+
+
+def test_top5_uses_short_title():
+    n = news()
+    n.items[0].headline = "아주 긴 기사 카드 제목이라 목차 한 줄에는 들어가지 않음"
+    n.items[0].short = "짧은 목차 제목"
+    html = build_cards(n, "2026-12-18", CFG)[1].html
+    assert "짧은 목차 제목" in html and "아주 긴 기사 카드 제목" not in html

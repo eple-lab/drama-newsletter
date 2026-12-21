@@ -12,6 +12,7 @@
 2026-12-18  eple  표지 제목 줄바꿈을 브라우저에 맡김("AI"만 한 줄 남던 문제) (D-0011)
 2026-12-18  eple  왜 중요한가가 빈 대체 카드는 그 칸을 뺌 (D-0012)
 2026-12-21  eple  마무리 문구에서 '7시 30분' 뺌 (예약 실행 시각이 바뀌고 늦게 시작할 수 있어서, D-0013)
+2026-12-21  eple  TOP 5 목차는 짧은 제목(short) 사용 (D-0012)
 """
 from __future__ import annotations
 
@@ -93,7 +94,7 @@ def cover(news: CardNews, day: str) -> str:
 def top5(news: CardNews, day: str, cfg: CardsConfig) -> str:
     rows = "".join(
         f'<p class="one" style="font-size:14px;line-height:1.5;color:#222;padding:3px 0">'
-        f'<span style="color:#4f7a4a;font-weight:700">{it.rank:02d}</span>&ensp;{_e(clamp(it.headline, cfg.headline_max))}</p>'
+        f'<span style="color:#4f7a4a;font-weight:700">{it.rank:02d}</span>&ensp;{_e(clamp(it.short or it.headline, cfg.toc_max))}</p>'
         for it in news.items)
     body = (f'<p class="t" style="font-size:22px;line-height:1.4;margin-top:56px">오늘 고른<br>{len(news.items)}가지 소식</p>'
             f'<div style="margin-top:24px">{rows}</div>'

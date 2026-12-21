@@ -10,6 +10,7 @@
 이력
 2026-12-18  eple  처음 작성 — 가짜 부품
 2026-12-18  eple  CardEdit 기본 응답, FakeRenderer, 작은 PNG 만들기 추가 (D-0011, D-0012)
+2026-12-21  eple  카드 기본 응답에 short, 표지 제목 명사형
 """
 from __future__ import annotations
 
@@ -67,8 +68,8 @@ class FakeLLM:
             return Verdict(ok=True, problems=[])
         if schema is CardEdit:
             n = len(re.findall(r"^### 기사 \d+", user, re.M))
-            return CardEdit(cover_title="오늘의 새 소식을 모았어요", hashtags=["AI뉴스", "개발팀", "브리핑"],
-                            items=[CardEditItem(no=i, headline="새 모델 공개", summary="새 모델이 공개되었어요.",
+            return CardEdit(cover_title="오늘의 새 소식 모음", hashtags=["AI뉴스", "개발팀", "브리핑"],
+                            items=[CardEditItem(no=i, headline="새 모델 공개", short="새 모델 공개", summary="새 모델이 공개되었어요.",
                                                 why="비용을 다시 계산해 봐요.") for i in range(1, n + 1)])
         raise AssertionError(f"처리할 수 없는 스키마 {schema}")
 

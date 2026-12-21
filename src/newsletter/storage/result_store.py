@@ -11,6 +11,7 @@
 2026-12-18  eple  처음 작성 — 결과 저장
 2026-12-18  eple  card-news.md에 대체 이유 표시 (D-0012)
 2026-12-21  eple  마무리 문구에서 '7시 30분' 뺌 (D-0013)
+2026-12-21  eple  TOP 5 목차에 짧은 제목 기록
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ def card_news_md(day: str, news: CardNews, cards: Sequence[RenderedCard]) -> str
            f"- 부제: {news.cover_subtitle}" if news.cover_subtitle else "- 부제: (없음)",
            f"- 해시태그: {' '.join('#' + t for t in news.hashtags)}", ""]
     if news.items:
-        out += ["## Top5 카드", ""] + [f"{it.rank:02d}. {it.headline}" for it in news.items]
+        out += ["## Top5 카드", ""] + [f"{it.rank:02d}. {it.short or it.headline}" for it in news.items]
         out += ["", f"{news.collected_count}건을 서로 비교해 골랐어요", ""]
     for it in news.items:
         out += [f"## 기사 카드 #{it.rank:02d}", ""] + ([f"> {it.note}", ""] if it.note else []) + [
